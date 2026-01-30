@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>حساب المعدل - جامعة قالمة</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary: #4f46e5; --bg: #f3f4f6; --text: #1f2937; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Tajawal', sans-serif; }
+        body { background-color: var(--bg); padding: 20px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 800px; background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
+        header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid var(--bg); padding-bottom: 20px; }
+        h1 { color: var(--primary); }
+        .subjects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 15px; }
+        .subject-card { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px; padding: 15px; }
+        .subject-header { display: flex; justify-content: space-between; margin-bottom: 10px; font-weight: bold; }
+        .coeff-badge { background: var(--primary); color: white; padding: 2px 8px; border-radius: 10px; font-size: 0.8rem; }
+        .inputs-row { display: flex; gap: 10px; }
+        .input-group { flex: 1; }
+        label { display: block; font-size: 0.8rem; margin-bottom: 4px; }
+        input { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 6px; text-align: center; }
+        .btn-calc { display: block; width: 100%; padding: 15px; margin-top: 30px; background: var(--primary); color: white; border: none; border-radius: 12px; font-size: 1.1rem; font-weight: bold; cursor: pointer; }
+        .result-section { margin-top: 30px; padding: 20px; border-radius: 15px; text-align: center; display: none; }
+        .final-avg { font-size: 2.5rem; font-weight: bold; color: var(--primary); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>جامعة 8 ماي 1945 - قالمة</h1>
+        <p>حساب المعدل الفصلي | LMD</p>
+    </header>
+
+    <div id="subjectsContainer" class="subjects-grid">
+        </div>
+
+    <button class="btn-calc" onclick="calculateGPA()">احسب المعدل الآن</button>
+
+    <div id="resultBox" class="result-section">
+        <h3>المعدل النهائي</h3>
+        <div class="final-avg" id="finalScore">00.00</div>
+        <div id="statusText"></div>
+    </div>
+</div>
+
+<script>
+    // قائمة المواد والمعاملات كما طلبتها
+    const subjects = [
+        { id: 1, name: "محاسبة", coeff: 3, hasTD: true },
+        { id: 2, name: "إحصاء", coeff: 2, hasTD: true },
+        { id: 3, name: "بايثون", coeff: 1, hasTD: true },
+        { id: 4, name: "إنجليزية", coeff: 1, hasTD: true },
+        { id: 5, name: "رياضيات", coeff: 2, hasTD: true },
+        { id: 6, name: "اقتصاد جزئي", coeff: 3, hasTD: true },
+        { id: 7, name: "مدخل اقتصاد", coeff: 3, hasTD: true },
+        { id: 8, name: "قانون", coeff: 1, hasTD: false },
+        { id: 9, name: "علم اجتماع المنظمات", coeff: 1, hasTD: false }
+    ];
+
+    const container = document.getElementById('subjectsContainer');
+
+    // توليد خانات المواد
+    function render() {
+        subjects.forEach(sub => {
+            const card = document.createElement('div');
+            card.className = 'subject-card';
+            card.innerHTML = `
+                <div class="subject-header">
+                    <span>${sub.name}</span>
+                    <span class="coeff-badge">معامل ${sub.coeff}</span>
+                </div>
+                <div class="inputs-row">
+                    ${sub.hasTD ? `<div class="input-group"><label>TD</label><input type="number" id="td_${sub.id}" step="0.01" min="0" max="20"></div>` : ''}
+                    <div class="input-group"><label>امتحان</label><input type="number" id="exam_${sub.id}" step="0.01" min="0" max="20"></div>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    function calculateGPA() {
+        let totalPoints = 0;
+        let totalCoeffs = 0;
+
+        subjects.forEach(sub => {
+            const exam = parseFloat(document.getElementById(`exam_${sub.id}`).value) || 0;
+            let avg = 0;
+            if (sub.hasTD) {
+                const td = parseFloat(document.getElementById(`td_${sub.id}`).value) || 0;
+                avg = (td * 0.4) + (exam * 0.6);
+            } else {
+                avg = exam;
+            }
+            totalPoints += (avg * sub.coeff);
+            totalCoeffs += sub.coeff;
+        });
+
+        const final = totalPoints / totalCoeffs;
+        document.getElementById('resultBox').style.display = 'block';
+        document.getElementById('finalScore').innerText = final.toFixed(2);
+        document.getElementById('statusText').innerText = final >= 10 ? "مبروك النجاح!" : "راسب، تعوضها في الاستدراك";
+        document.getElementById('resultBox').style.background = final >= 10 ? "#d1fae5" : "#fee2e2";
+    }
+
+    render(); // تشغيل الدالة لإظهار المواد فوراً
+</script>
+</body>
+</html>
