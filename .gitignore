@@ -1,0 +1,11 @@
+*.jks
+*.keystore
+keystore.properties
+build/
+*.apk
+*.idsig
+# binaries live in the repo as .b64 text; restored copies stay local
+vendor/*.aar
+vendor/*.jar
+assets/fonts/*.ttf
+assets/catalog-off.json.gz

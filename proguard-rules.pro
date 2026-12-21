@@ -1,0 +1,37 @@
+-dontobfuscate
+-keepattributes Signature,*Annotation*,EnclosingMethod,InnerClasses
+-keep class dz.guelma.hanout.** { *; }
+-keep class com.google.mlkit.common.internal.MlKitInitProvider { *; }
+-keep class com.google.mlkit.common.internal.MlKitComponentDiscoveryService { *; }
+-keep class * implements com.google.firebase.components.ComponentRegistrar
+-keep,allowshrinking interface com.google.firebase.components.ComponentRegistrar
+-keep class com.google.android.gms.common.api.GoogleApiActivity { *; }
+-keep class com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService { *; }
+-keep class com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver { *; }
+-keep class com.google.android.datatransport.runtime.backends.TransportBackendDiscovery { *; }
+-keep class com.google.android.datatransport.cct.CctBackendFactory { *; }
+-keep class androidx.core.app.CoreComponentFactory { *; }
+# FileProvider is instantiated by Android from the manifest (reflection),
+# not from code — without this keep R8 strips its constructor/onCreate
+# (only static getUriForFile is referenced) and the app crashes on launch.
+-keep class androidx.core.content.FileProvider { *; }
+-keep class androidx.core.content.FileProvider$* { *; }
+-dontwarn androidx.activity.**
+-dontwarn androidx.fragment.**
+-dontwarn androidx.loader.**
+-dontwarn androidx.viewpager.**
+-dontwarn androidx.appcompat.**
+-dontwarn androidx.emoji2.**
+-dontwarn androidx.annotation.RestrictTo
+-dontwarn org.jetbrains.**
+-dontwarn com.google.auto.value.**
+-dontwarn javax.annotation.**
+-dontwarn org.checkerframework.**
+-dontwarn com.google.errorprone.**
+-dontwarn org.jspecify.**
+-dontwarn sun.misc.Unsafe
+-dontwarn libcore.io.Memory
+-dontwarn kotlin.**
+-dontwarn androidx.savedstate.**
+-dontwarn androidx.lifecycle.**
+-dontwarn androidx.customview.**
