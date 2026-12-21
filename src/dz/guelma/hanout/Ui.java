@@ -216,6 +216,8 @@ public final class Ui {
     public static TextView badge(Context c, String label, boolean dark) {
         TextView t = text(c, label, 12.5f, semi(), dark ? PAPER : INK2);
         t.setGravity(Gravity.CENTER);
+        t.setIncludeFontPadding(true);
+        t.setLineSpacing(0, 1f);
         t.setPadding(dp(c, 10), dp(c, 3), dp(c, 10), dp(c, 3));
         t.setBackground(bg(dark ? INK : WASH, 99, c));
         return t;

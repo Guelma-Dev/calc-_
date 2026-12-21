@@ -262,6 +262,13 @@ public class TodayUi {
         LinearLayout.LayoutParams prp = Ui.lpW();
         prp.topMargin = Ui.dp(a, 10);
         page.addView(privacyRow, prp);
+        TextView updateBtn = Ui.softButton(a, "فحص التحديث");
+        updateBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { Updater.checkManual(a); }
+        });
+        LinearLayout.LayoutParams ubp = Ui.lpW();
+        ubp.topMargin = Ui.dp(a, 10);
+        page.addView(updateBtn, ubp);
         TextView ver = Ui.text(a, "Comptoir " + PrivacyUi.versionName(a), 12, Ui.reg(), Ui.MUTED);
         ver.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams vp = Ui.lpW();

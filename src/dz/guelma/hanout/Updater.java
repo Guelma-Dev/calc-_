@@ -48,6 +48,34 @@ public final class Updater {
         t.start();
     }
 
+    /** Manual check from Settings: honest result either way. */
+    public static void checkManual(final MainActivity a) {
+        Ui.toast(a, "يفحص التحديث…");
+        Thread t = new Thread(new Runnable() {
+            @Override public void run() {
+                final String json = fetch(UpdateCheck.UPDATE_URL, 8000);
+                a.runOnUiThread(new Runnable() {
+                    @Override public void run() {
+                        if (a.isFinishing()) return;
+                        // parse with 0 so "not newer" is distinguishable
+                        // from a failed/malformed fetch.
+                        UpdateCheck.Info u = json == null
+                                ? null : UpdateCheck.parse(json, 0);
+                        if (u == null) {
+                            Ui.toast(a, "ما قدرناش نفحصو التحديث");
+                        } else if (u.versionCode <= installedCode(a)) {
+                            Ui.toast(a, "راك على آخر نسخة");
+                        } else {
+                            showUpdate(a, u);
+                        }
+                    }
+                });
+            }
+        }, "update-check-manual");
+        t.setDaemon(true);
+        t.start();
+    }
+
     static int installedCode(MainActivity a) {
         try {
             PackageInfo pi = a.getPackageManager().getPackageInfo(a.getPackageName(), 0);
@@ -130,7 +158,7 @@ public final class Updater {
             conn = (HttpURLConnection) new URL(url).openConnection();
             conn.setConnectTimeout(timeoutMs);
             conn.setReadTimeout(timeoutMs);
-            conn.setRequestProperty("User-Agent", "Comptoir/1.4 (Android POS)");
+            conn.setRequestProperty("User-Agent", "Comptoir (Android POS)");
             if (conn.getResponseCode() != 200) return null;
             InputStream in = conn.getInputStream();
             ByteArrayOutputStream bos = new ByteArrayOutputStream();
@@ -154,7 +182,7 @@ public final class Updater {
             conn = (HttpURLConnection) new URL(url).openConnection();
             conn.setConnectTimeout(10000);
             conn.setReadTimeout(30000);
-            conn.setRequestProperty("User-Agent", "Comptoir/1.4 (Android POS)");
+            conn.setRequestProperty("User-Agent", "Comptoir (Android POS)");
             if (conn.getResponseCode() != 200) return false;
             InputStream in = conn.getInputStream();
             FileOutputStream out = new FileOutputStream(dst);
@@ -189,7 +217,7 @@ public final class Updater {
                     conn = (HttpURLConnection) new URL(partUrl).openConnection();
                     conn.setConnectTimeout(10000);
                     conn.setReadTimeout(30000);
-                    conn.setRequestProperty("User-Agent", "Comptoir/1.4 (Android POS)");
+                    conn.setRequestProperty("User-Agent", "Comptoir (Android POS)");
                     if (conn.getResponseCode() != 200) return false;
                     InputStream in = conn.getInputStream();
                     int n;

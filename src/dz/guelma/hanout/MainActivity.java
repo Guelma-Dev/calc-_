@@ -156,9 +156,35 @@ public class MainActivity extends Activity {
             blp.bottomMargin = Ui.dp(this, 5);
             btn.addView(topBar, blp);
             tabBars[i] = topBar;
+            // Icon wrap reserves room around the icon so the debt badge
+            // sits fully inside the tab bar (was clipped at the top edge).
+            FrameLayout iconWrap = new FrameLayout(this);
+            LinearLayout.LayoutParams iwp = Ui.lp(Ui.dp(this, 52), Ui.dp(this, 34));
+            iwp.gravity = Gravity.CENTER_HORIZONTAL;
             ImageView iv = Ui.icon(this, icons[i], Ui.MUTED, 25);
             tabIcons[i] = iv;
-            btn.addView(iv);
+            FrameLayout.LayoutParams ivp = new FrameLayout.LayoutParams(
+                    Ui.dp(this, 25), Ui.dp(this, 25));
+            ivp.gravity = Gravity.CENTER;
+            iconWrap.addView(iv, ivp);
+            if (i == 2) {
+                debtDot = Ui.text(this, "", 11, Ui.bold(), Ui.PAPER);
+                debtDot.setGravity(Gravity.CENTER);
+                debtDot.setIncludeFontPadding(true);
+                debtDot.setLineSpacing(0, 1f);
+                debtDot.setBackground(Ui.bg(Ui.INK, 99, this));
+                debtDot.setMinWidth(Ui.dp(this, 20));
+                debtDot.setMinHeight(Ui.dp(this, 20));
+                debtDot.setPadding(Ui.dp(this, 6), Ui.dp(this, 1),
+                        Ui.dp(this, 6), Ui.dp(this, 1));
+                FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+                dlp.gravity = Gravity.TOP | Gravity.END;
+                debtDot.setVisibility(View.GONE);
+                iconWrap.addView(debtDot, dlp);
+            }
+            btn.addView(iconWrap, iwp);
             TextView lbl = Ui.text(this, labels[i], 12, Ui.semi(), Ui.MUTED);
             LinearLayout.LayoutParams llp = Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -172,21 +198,6 @@ public class MainActivity extends Activity {
             });
             cell.addView(btn, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            if (i == 2) {
-                debtDot = Ui.text(this, "", 11, Ui.bold(), Ui.PAPER);
-                debtDot.setGravity(Gravity.CENTER);
-                debtDot.setBackground(Ui.bg(Ui.INK, 99, this));
-                debtDot.setMinWidth(Ui.dp(this, 20));
-                debtDot.setMinHeight(Ui.dp(this, 20));
-                debtDot.setPadding(Ui.dp(this, 5), 0, Ui.dp(this, 5), 0);
-                FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(this, 20));
-                dlp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-                dlp.setMarginStart(Ui.dp(this, 34));
-                dlp.topMargin = Ui.dp(this, 6);
-                debtDot.setVisibility(View.GONE);
-                cell.addView(debtDot, dlp);
-            }
             LinearLayout.LayoutParams cellLp = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT);
             cellLp.weight = 1;
             bar.addView(cell, cellLp);
@@ -602,6 +613,8 @@ public class MainActivity extends Activity {
                     p.weightBased ? Money.weightLabel(inCart) : String.valueOf(inCart),
                     13, Ui.bold(), Ui.PAPER);
             badge.setGravity(Gravity.CENTER);
+            badge.setIncludeFontPadding(true);
+            badge.setLineSpacing(0, 1f);
             badge.setBackground(Ui.bg(Ui.INK, 99, this));
             badge.setMinWidth(Ui.dp(this, 28));
             badge.setMinHeight(Ui.dp(this, 28));
