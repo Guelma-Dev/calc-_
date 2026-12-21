@@ -30,6 +30,10 @@ public class MoneyTest {
         // margin
         eq("margin 130/115", Money.marginPct(130, 115), 12);
         eq("margin zero price", Money.marginPct(0, 10), 0);
+        // unknown purchase cost is NOT 100% profit
+        eq("profit unknown cost", Money.lineProfit(700, 0, 10, false), 0);
+        eq("profit unknown cost weight", Money.lineProfit(240, 0, 500, true), 0);
+        eq("margin unknown cost", Money.marginPct(700, 0), 0);
         eq("margin loss", Money.marginPct(100, 120), -20);
         // change
         eq("change", Money.change(1000, 640), 360);

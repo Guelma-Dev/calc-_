@@ -373,8 +373,8 @@ public class DebtUi {
                 }
             });
         }
-        final AlertDialog d = Ui.sheet(a, Ui.scroll(a, body));
-        if (isNew) { name.setText(""); name.requestFocus(); }
+        if (isNew) name.setText("");
+        final AlertDialog d = Ui.sheetWithKeyboard(a, Ui.scroll(a, body), isNew ? name : null);
         cancel.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { d.dismiss(); }
         });

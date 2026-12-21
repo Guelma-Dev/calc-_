@@ -26,7 +26,7 @@ public final class OffApi {
     public interface Callback { void onResult(Result r); }
 
     private static final String UA =
-            "Comptoir/1.3 (Android POS, Guelma DZ; contact: via app)";
+            "Comptoir/1.4 (Android POS, Guelma DZ; contact: via app)";
 
     /** Fire-and-forget background lookup; callback runs on the worker thread. */
     public static void lookupAsync(final String barcode, final Callback cb) {

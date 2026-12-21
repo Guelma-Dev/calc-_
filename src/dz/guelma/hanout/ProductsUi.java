@@ -149,8 +149,10 @@ public class ProductsUi {
                     ? "المخزون " + Money.weightLabel(Math.max(0, p.stock))
                     : "المخزون " + Math.max(0, p.stock);
             String meta = (p.category.isEmpty() ? "" : p.category + " · ")
-                    + "شراء " + Money.fmt(p.cost)
-                    + " · هامش " + Money.marginPct(p.price, p.cost) + "%"
+                    + (p.cost > 0
+                        ? "شراء " + Money.fmt(p.cost)
+                          + " · هامش " + Money.marginPct(p.price, p.cost) + "%"
+                        : "سعر الشراء غير معروف")
                     + " · " + stockTxt;
             TextView metaLbl = Ui.text(a, meta, 13, Ui.reg(), low ? Ui.DANGER : Ui.MUTED);
             metaLbl.setMaxLines(2);

@@ -36,6 +36,9 @@ public class Db extends SQLiteOpenHelper {
     public static class Sale {
         public long id, ts, total, profit; public String paymentType, customerName;
         public long customerId; public String itemsSummary;
+        /** Revenue from items whose purchase cost is known; profit is
+         *  computed from those only. profitPartial = some cost unknown. */
+        public long knownCostRevenue; public boolean profitPartial;
     }
     public static class DebtEntry {
         public long id, customerId, ts, amount, saleId; public String type, note;
@@ -362,6 +365,39 @@ public class Db extends SQLiteOpenHelper {
         return p;
     }
 
+    /** Fill missing product photos from the embedded catalog by barcode.
+     *  Products registered before catalog images existed (and seed
+     *  products) have photo='' — this heals them. Returns rows updated. */
+    public int backfillPhotos() {
+        if (!Catalog.isLoaded()) return 0;
+        SQLiteDatabase db = getWritableDatabase();
+        Cursor c = db.rawQuery(
+            "SELECT id,barcode FROM products WHERE (photo IS NULL OR photo='') AND barcode<>''",
+            null);
+        java.util.List<long[]> ids = new java.util.ArrayList<long[]>();
+        java.util.List<String> photos = new java.util.ArrayList<String>();
+        while (c.moveToNext()) {
+            Catalog.Entry e = Catalog.lookup(c.getString(1));
+            if (e != null && !e.photo.isEmpty()) {
+                ids.add(new long[]{c.getLong(0)});
+                photos.add(e.photo);
+            }
+        }
+        c.close();
+        int n = 0;
+        db.beginTransaction();
+        try {
+            for (int i = 0; i < ids.size(); i++) {
+                ContentValues v = new ContentValues();
+                v.put("photo", photos.get(i));
+                n += db.update("products", v, "id=?",
+                        new String[]{String.valueOf(ids.get(i)[0])});
+            }
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+        return n;
+    }
+
     /** Canonicalizes the barcode, never creates a duplicate row for a code
      *  that already exists (insert path updates that row), clears the OFF
      *  cache for the code, and verifies by read-back.
@@ -380,6 +416,10 @@ public class Db extends SQLiteOpenHelper {
             if (p.cost <= 0) p.cost = existing.cost;
         } else {
             targetId = p.id;
+        }
+        if (nz(p.photo).isEmpty() && !canon.isEmpty()) {
+            Catalog.Entry e = Catalog.lookup(canon);
+            if (e != null && !e.photo.isEmpty()) p.photo = e.photo;
         }
         ContentValues v = new ContentValues();
         v.put("name", p.name); v.put("barcode", canon);
@@ -416,6 +456,11 @@ public class Db extends SQLiteOpenHelper {
         if (other != null && other.id != productId) return false;
         ContentValues v = new ContentValues();
         v.put("barcode", canon);
+        Product self = byId(productId);
+        if (self != null && nz(self.photo).isEmpty()) {
+            Catalog.Entry e = Catalog.lookup(canon);
+            if (e != null && !e.photo.isEmpty()) v.put("photo", e.photo);
+        }
         int rows = getWritableDatabase().update("products", v, "id=?",
                 new String[]{String.valueOf(productId)});
         if (rows <= 0) return false;
@@ -525,9 +570,10 @@ public class Db extends SQLiteOpenHelper {
         for (CartLine l : lines) {
             total += l.total(); profit += l.profit();
             if (note.length() > 0) note.append("، ");
-            note.append(l.product.name);
+            note.append("\u2068").append(l.product.name);
             if (l.product.weightBased) note.append(" ").append(Money.weightLabel(l.qty));
             else if (l.qty > 1) note.append(" ×").append(l.qty);
+            note.append("\u2069");
         }
         db.beginTransaction();
         try {
@@ -563,21 +609,47 @@ public class Db extends SQLiteOpenHelper {
     }
 
     public List<Sale> salesSince(long since) {
+        return salesBetween(since, Long.MAX_VALUE);
+    }
+
+    /** Sales in [from, to), newest first. Profit recomputed from items:
+     *  only known-cost items count (fixes historical 100%-profit rows). */
+    public List<Sale> salesBetween(long from, long to) {
         List<Sale> out = new ArrayList<Sale>();
         Cursor c = getReadableDatabase().rawQuery(
-            "SELECT s.id,s.ts,s.total,s.profit,s.payment_type,s.customer_id,COALESCE(cu.name,'') " +
-            "FROM sales s LEFT JOIN customers cu ON cu.id=s.customer_id WHERE s.ts>=? ORDER BY s.ts DESC",
-            new String[]{String.valueOf(since)});
+            "SELECT s.id,s.ts,s.total,s.payment_type,s.customer_id,COALESCE(cu.name,'') " +
+            "FROM sales s LEFT JOIN customers cu ON cu.id=s.customer_id " +
+            "WHERE s.ts>=? AND s.ts<? ORDER BY s.ts DESC",
+            new String[]{String.valueOf(from), String.valueOf(to)});
         while (c.moveToNext()) {
             Sale s = new Sale();
             s.id = c.getLong(0); s.ts = c.getLong(1); s.total = c.getLong(2);
-            s.profit = c.getLong(3); s.paymentType = c.getString(4);
-            s.customerId = c.getLong(5); s.customerName = c.getString(6);
+            s.paymentType = c.getString(3);
+            s.customerId = c.getLong(4); s.customerName = c.getString(5);
             out.add(s);
         }
         c.close();
-        for (Sale s : out) s.itemsSummary = saleItemsSummary(s.id);
+        for (Sale s : out) {
+            s.itemsSummary = saleItemsSummary(s.id);
+            fillProfit(s);
+        }
         return out;
+    }
+
+    private void fillProfit(Sale s) {
+        long profit = 0, knownRev = 0;
+        boolean partial = false;
+        for (SaleItem it : saleItems(s.id)) {
+            if (Money.costKnown(it.cost)) {
+                profit += Money.lineProfit(it.price, it.cost, it.qty, it.weightBased);
+                knownRev += it.total();
+            } else if (it.total() > 0) {
+                partial = true;
+            }
+        }
+        s.profit = profit;
+        s.knownCostRevenue = knownRev;
+        s.profitPartial = partial;
     }
 
     public String saleItemsSummary(long saleId) {
@@ -587,9 +659,10 @@ public class Db extends SQLiteOpenHelper {
             new String[]{String.valueOf(saleId)});
         while (c.moveToNext()) {
             if (sb.length() > 0) sb.append("، ");
-            sb.append(c.getString(0));
+            sb.append("\u2068").append(c.getString(0));
             if (c.getInt(2) == 1) sb.append(" ").append(Money.weightLabel(c.getLong(1)));
             else if (c.getLong(1) > 1) sb.append(" ×").append(c.getLong(1));
+            sb.append("\u2069");
         }
         c.close();
         return sb.toString();
@@ -597,50 +670,62 @@ public class Db extends SQLiteOpenHelper {
 
     public static class SaleItem {
         public String name; public long qty, price, cost; public boolean weightBased;
+        public long productId; public String photo = "";
         public long total() { return Money.lineTotal(price, qty, weightBased); }
     }
 
     public Sale saleById(long saleId) {
         Cursor c = getReadableDatabase().rawQuery(
-            "SELECT s.id,s.ts,s.total,s.profit,s.payment_type,s.customer_id,COALESCE(cu.name,'') "
+            "SELECT s.id,s.ts,s.total,s.payment_type,s.customer_id,COALESCE(cu.name,'') "
             + "FROM sales s LEFT JOIN customers cu ON cu.id=s.customer_id WHERE s.id=?",
             new String[]{String.valueOf(saleId)});
         Sale s = null;
         if (c.moveToFirst()) {
             s = new Sale();
             s.id = c.getLong(0); s.ts = c.getLong(1); s.total = c.getLong(2);
-            s.profit = c.getLong(3); s.paymentType = c.getString(4);
-            s.customerId = c.getLong(5); s.customerName = c.getString(6);
+            s.paymentType = c.getString(3);
+            s.customerId = c.getLong(4); s.customerName = c.getString(5);
         }
         c.close();
+        if (s != null) fillProfit(s);
         return s;
     }
 
     public List<SaleItem> saleItems(long saleId) {
         List<SaleItem> out = new ArrayList<SaleItem>();
         Cursor c = getReadableDatabase().rawQuery(
-            "SELECT name,qty,price,cost,weight_based FROM sale_items WHERE sale_id=? ORDER BY id",
+            "SELECT si.name,si.qty,si.price,si.cost,si.weight_based,si.product_id,"
+            + "COALESCE(p.photo,'') FROM sale_items si "
+            + "LEFT JOIN products p ON p.id=si.product_id WHERE si.sale_id=? ORDER BY si.id",
             new String[]{String.valueOf(saleId)});
         while (c.moveToNext()) {
             SaleItem it = new SaleItem();
             it.name = nz(c.getString(0)); it.qty = c.getLong(1);
             it.price = c.getLong(2); it.cost = c.getLong(3);
             it.weightBased = c.getInt(4) == 1;
+            it.productId = c.getLong(5); it.photo = nz(c.getString(6));
             out.add(it);
         }
         c.close();
         return out;
     }
 
-    /** Top products since timestamp: rows of [name, qtyPiecesOrGrams, revenue, weightBased] */
+    /** Top products since timestamp: rows of [name, qty, revenue, weightBased, photo] */
     public List<Object[]> topProducts(long since, int limit) {
+        return topProductsBetween(since, Long.MAX_VALUE, limit);
+    }
+
+    public List<Object[]> topProductsBetween(long from, long to, int limit) {
         List<Object[]> out = new ArrayList<Object[]>();
         Cursor c = getReadableDatabase().rawQuery(
-            "SELECT name,SUM(qty),SUM(CASE WHEN weight_based=1 THEN (price*qty+500)/1000 ELSE price*qty END),MAX(weight_based) " +
-            "FROM sale_items si JOIN sales s ON s.id=si.sale_id WHERE s.ts>=? GROUP BY name ORDER BY 3 DESC LIMIT ?",
-            new String[]{String.valueOf(since), String.valueOf(limit)});
+            "SELECT si.name,SUM(si.qty),SUM(CASE WHEN si.weight_based=1 THEN (si.price*si.qty+500)/1000 ELSE si.price*si.qty END),MAX(si.weight_based),COALESCE(MAX(p.photo),'') " +
+            "FROM sale_items si JOIN sales s ON s.id=si.sale_id " +
+            "LEFT JOIN products p ON p.id=si.product_id " +
+            "WHERE s.ts>=? AND s.ts<? GROUP BY si.name ORDER BY 3 DESC LIMIT ?",
+            new String[]{String.valueOf(from), String.valueOf(to), String.valueOf(limit)});
         while (c.moveToNext()) {
-            out.add(new Object[]{c.getString(0), c.getLong(1), c.getLong(2), c.getInt(3) == 1});
+            out.add(new Object[]{c.getString(0), c.getLong(1), c.getLong(2), c.getInt(3) == 1,
+                    nz(c.getString(4))});
         }
         c.close();
         return out;

@@ -126,7 +126,7 @@ public final class ImageLoader {
             conn = (HttpURLConnection) new URL(url).openConnection();
             conn.setConnectTimeout(5000);
             conn.setReadTimeout(5000);
-            conn.setRequestProperty("User-Agent", "Comptoir/1.3 (Android POS)");
+            conn.setRequestProperty("User-Agent", "Comptoir/1.4 (Android POS)");
             if (conn.getResponseCode() != 200) return null;
             File f = cacheFile(app, url);
             if (f == null) return null;

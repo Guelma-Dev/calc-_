@@ -4,7 +4,7 @@ Android POS for a neighbourhood grocery shop: barcode scanning (ML Kit,
 EAN/UPC), embedded Open Food Facts catalog (~9.2k products with images),
 cash/debt sales, customer debt ledger, invoices (PDF), in-app updates.
 
-- Package: `dz.guelma.hanout` · Version 1.3.1 (code 5) · ARM only
+- Package: `dz.guelma.hanout` · Version 1.4 (code 6) · ARM only
   (arm64-v8a + armeabi-v7a; x86 emulator libs excluded)
 - Build (no Gradle): first `./restore-binaries.sh` (decodes the `.b64`
   text files back to `vendor/*.aar|jar`, `assets/fonts/*.ttf`,

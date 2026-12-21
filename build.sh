@@ -7,8 +7,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION_CODE=5
-VERSION_NAME=1.3.1
+VERSION_CODE=6
+VERSION_NAME=1.4
 
 JDK="${JDK:-$HOME/workspace/tools/jdk17}"
 BT="${BT:-$HOME/workspace/tools/android-sdk/build-tools/34.0.0}"

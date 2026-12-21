@@ -19,13 +19,18 @@ public final class Money {
         return lineTotal(cost, qty, weightBased);
     }
 
+    /** Profit only when purchase cost is known. Unknown cost (0) is NOT
+     *  100% profit — it contributes 0 and is reported as unknown. */
     public static long lineProfit(long price, long cost, long qty, boolean weightBased) {
+        if (cost <= 0) return 0;
         return lineTotal(price, qty, weightBased) - lineCost(cost, qty, weightBased);
     }
 
+    public static boolean costKnown(long cost) { return cost > 0; }
+
     /** Margin percent on selling price; 0 when price is 0. */
     public static int marginPct(long price, long cost) {
-        if (price <= 0) return 0;
+        if (price <= 0 || cost <= 0) return 0;
         return (int) Math.round((price - cost) * 100.0 / price);
     }
 

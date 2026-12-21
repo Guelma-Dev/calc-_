@@ -39,10 +39,10 @@ public class MainActivity extends Activity {
     final Map<Long, Db.Product> cartProducts = new LinkedHashMap<Long, Db.Product>();
 
     private FrameLayout content;
-    private LinearLayout[] tabBtns = new LinearLayout[4];
-    private ImageView[] tabIcons = new ImageView[4];
-    private TextView[] tabLabels = new TextView[4];
-    private View[] tabBars = new View[4];
+    private LinearLayout[] tabBtns = new LinearLayout[5];
+    private ImageView[] tabIcons = new ImageView[5];
+    private TextView[] tabLabels = new TextView[5];
+    private View[] tabBars = new View[5];
     private TextView debtDot;
     int currentTab = 0;
 
@@ -62,7 +62,8 @@ public class MainActivity extends Activity {
     ProductsUi productsUi;
     DebtUi debtUi;
     TodayUi todayUi;
-    private View[] pages = new View[4];
+    StatsUi statsUi;
+    private View[] pages = new View[5];
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -72,6 +73,7 @@ public class MainActivity extends Activity {
         productsUi = new ProductsUi(this);
         debtUi = new DebtUi(this);
         todayUi = new TodayUi(this);
+        statsUi = new StatsUi(this);
         buildShell();
         showTab(0);
         preloadCatalog();
@@ -95,12 +97,16 @@ public class MainActivity extends Activity {
         LinearLayout titles = Ui.col(this);
         LinearLayout.LayoutParams tlp = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT);
         tlp.weight = 1; tlp.setMarginStart(Ui.dp(this, 12));
-        titles.addView(Ui.text(this, "Comptoir", 19, Ui.bold(), Ui.INK));
-        header.addView(titles, tlp);
+        TextView brand = Ui.text(this, "Comptoir", 19, Ui.bold(), Ui.INK);
+        brand.setGravity(Gravity.START);
+        titles.addView(brand);
         String date = new SimpleDateFormat("EEEE d MMMM", new Locale("ar")).format(new Date());
-        TextView dateLbl = Ui.text(this, date, 13, Ui.med(), Ui.INK2);
-        dateLbl.setGravity(Gravity.END);
-        header.addView(dateLbl);
+        TextView dateLbl = Ui.text(this, date, 12.5f, Ui.med(), Ui.MUTED);
+        dateLbl.setGravity(Gravity.START);
+        LinearLayout.LayoutParams dlp = Ui.lpW();
+        dlp.topMargin = Ui.dp(this, 2);
+        titles.addView(dateLbl, dlp);
+        header.addView(titles, tlp);
         root.addView(header, Ui.lpW());
         root.addView(Ui.hairline(this));
 
@@ -113,6 +119,7 @@ public class MainActivity extends Activity {
         pages[1] = productsUi.build();
         pages[2] = debtUi.build();
         pages[3] = todayUi.build();
+        pages[4] = statsUi.build();
         for (View p : pages) {
             p.setVisibility(View.GONE);
             content.addView(p, new FrameLayout.LayoutParams(
@@ -133,9 +140,10 @@ public class MainActivity extends Activity {
     private LinearLayout buildTabBar() {
         LinearLayout bar = Ui.row(this);
         bar.setBackgroundColor(Ui.PAPER);
-        String[] labels = {"البيع", "المنتجات", "الدين", "اليوم"};
-        int[] icons = {R.drawable.ic_basket, R.drawable.ic_box, R.drawable.ic_book, R.drawable.ic_chart};
-        for (int i = 0; i < 4; i++) {
+        String[] labels = {"البيع", "المنتجات", "الدين", "اليوم", "الإحصائيات"};
+        int[] icons = {R.drawable.ic_basket, R.drawable.ic_box, R.drawable.ic_book,
+                R.drawable.ic_cash, R.drawable.ic_chart};
+        for (int i = 0; i < 5; i++) {
             final int idx = i;
             FrameLayout cell = new FrameLayout(this);
             LinearLayout btn = Ui.col(this);
@@ -151,7 +159,7 @@ public class MainActivity extends Activity {
             ImageView iv = Ui.icon(this, icons[i], Ui.MUTED, 25);
             tabIcons[i] = iv;
             btn.addView(iv);
-            TextView lbl = Ui.text(this, labels[i], 13, Ui.semi(), Ui.MUTED);
+            TextView lbl = Ui.text(this, labels[i], 12, Ui.semi(), Ui.MUTED);
             LinearLayout.LayoutParams llp = Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT);
             llp.topMargin = Ui.dp(this, 3);
@@ -188,7 +196,7 @@ public class MainActivity extends Activity {
 
     void showTab(int idx) {
         currentTab = idx;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             boolean active = i == idx;
             pages[i].setVisibility(active ? View.VISIBLE : View.GONE);
             tabIcons[i].setColorFilter(active ? Ui.INK : Ui.MUTED);
@@ -200,7 +208,8 @@ public class MainActivity extends Activity {
         if (idx == 0) refreshPos();
         else if (idx == 1) productsUi.refresh();
         else if (idx == 2) debtUi.refresh();
-        else todayUi.refresh();
+        else if (idx == 3) todayUi.refresh();
+        else statsUi.refresh();
         pages[idx].setAlpha(0f);
         pages[idx].setTranslationY(Ui.dp(this, 8));
         pages[idx].animate().alpha(1f).translationY(0).setDuration(180).start();
@@ -219,6 +228,7 @@ public class MainActivity extends Activity {
         productsUi.refresh();
         debtUi.refresh();
         todayUi.refresh();
+        statsUi.refresh();
         updateDebtDot();
     }
 
@@ -563,6 +573,11 @@ public class MainActivity extends Activity {
         card.setBackground(inCart != null && inCart > 0
                 ? Ui.bgStroke(Ui.PAPER, Ui.INK, 1.5f, 18, this)
                 : Ui.bgStroke(Ui.PAPER, Ui.LINE, 1, 18, this));
+        View thumb = ImageLoader.thumb(this, p.photo, p.name, 56);
+        LinearLayout.LayoutParams thp = Ui.lp(Ui.dp(this, 56), Ui.dp(this, 56));
+        thp.gravity = Gravity.CENTER_HORIZONTAL;
+        thp.bottomMargin = Ui.dp(this, 8);
+        card.addView(thumb, thp);
         TextView name = Ui.text(this, p.name, 14, Ui.semi(), Ui.INK);
         name.setGravity(Gravity.CENTER);
         name.setMaxLines(2);
@@ -952,7 +967,7 @@ public class MainActivity extends Activity {
         LinearLayout body = Ui.sheetBody(this, "على الدين — " + Money.fmt(total), null);
         LinearLayout list = Ui.col(this);
         body.addView(list, Ui.lpW());
-        final AlertDialog d = Ui.sheet(this, Ui.scroll(this, body));
+        final AlertDialog[] dHolder = new AlertDialog[1];
         for (final Db.Customer c : db.customers()) {
             LinearLayout rowL = Ui.row(this);
             rowL.setBackground(Ui.bgStroke(Ui.PAPER, Ui.LINE, 1, 16, this));
@@ -979,12 +994,12 @@ public class MainActivity extends Activity {
                                         + " — +" + Money.fmt(total) + "؟",
                                 "سجّل", new Runnable() {
                                     @Override public void run() {
-                                        d.dismiss();
+                                        dHolder[0].dismiss();
                                         completeSale("debt", c.id, c.name, null);
                                     }
                                 });
                     } else {
-                        d.dismiss();
+                        dHolder[0].dismiss();
                         completeSale("debt", c.id, c.name, null);
                     }
                 }
@@ -1003,7 +1018,7 @@ public class MainActivity extends Activity {
                 String name = newName.getText().toString().trim();
                 if (name.isEmpty()) { Ui.toast(MainActivity.this, "اكتب اسم الزبون"); return; }
                 long id = db.addCustomer(name, "", 0);
-                d.dismiss();
+                dHolder[0].dismiss();
                 completeSale("debt", id, name, null);
             }
         });
@@ -1012,9 +1027,10 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams cap = Ui.lpW();
         cap.topMargin = Ui.dp(this, 10);
         cancel.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { d.dismiss(); }
+            @Override public void onClick(View v) { dHolder[0].dismiss(); }
         });
         body.addView(cancel, cap);
+        dHolder[0] = Ui.sheetWithKeyboard(this, Ui.scroll(this, body), newName);
     }
 
     void completeSale(String type, long customerId, String customerName, String extra) {
@@ -1070,9 +1086,15 @@ public class MainActivity extends Activity {
 
     // ================= embedded catalog (Open Food Facts, ODbL) =================
     private void preloadCatalog() {
-        if (Catalog.isLoaded()) return;
         Thread t = new Thread(new Runnable() {
-            @Override public void run() { ensureCatalog(); }
+            @Override public void run() {
+                ensureCatalog();
+                if (db.backfillPhotos() > 0) {
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() { refreshAll(); }
+                    });
+                }
+            }
         }, "catalog-load");
         t.setDaemon(true);
         t.start();

@@ -32,10 +32,13 @@ public class TodayUi {
         page.removeAllViews();
         long since = Db.startOfToday();
         List<Db.Sale> sales = a.db.salesSince(since);
-        long total = 0, cash = 0, debtSales = 0, profit = 0;
+        long total = 0, cash = 0, debtSales = 0, profit = 0, knownRev = 0;
+        boolean profitPartial = false;
         for (Db.Sale s : sales) {
             total += s.total;
             profit += s.profit;
+            knownRev += s.knownCostRevenue;
+            if (s.profitPartial) profitPartial = true;
             if ("cash".equals(s.paymentType)) cash += s.total; else debtSales += s.total;
         }
         long totalDebt = a.db.totalDebt();
@@ -56,7 +59,8 @@ public class TodayUi {
         LinearLayout.LayoutParams stp = Ui.lpW();
         stp.topMargin = Ui.dp(a, 12);
         stats.addView(statBox(String.valueOf(sales.size()), "عدد البيعات"), weightLp(true));
-        stats.addView(statBox(Money.fmt(profit), "ربح اليوم"), weightLp(true));
+        stats.addView(statBox(knownRev > 0 ? Money.fmt(profit) : "—",
+                profitPartial ? "الربح المعروف" : "ربح اليوم"), weightLp(true));
         stats.addView(statBox(Money.fmt(totalDebt), "الدين الكلي"), weightLp(false));
         page.addView(stats, stp);
 
@@ -84,13 +88,17 @@ public class TodayUi {
                 Object[] t = top.get(i);
                 LinearLayout rowL = Ui.row(a);
                 rowL.setPadding(Ui.dp(a, 2), Ui.dp(a, 10), Ui.dp(a, 2), Ui.dp(a, 10));
-                LinearLayout rank = Ui.col(a);
+                TextView rank = Ui.text(a, String.valueOf(i + 1), 15, Ui.bold(),
+                        i == 0 ? Ui.PAPER : Ui.INK);
                 rank.setGravity(Gravity.CENTER);
+                rank.setIncludeFontPadding(true);
                 rank.setBackground(Ui.bg(i == 0 ? Ui.INK : Ui.WASH, 10, a));
                 rank.setLayoutParams(Ui.lp(Ui.dp(a, 34), Ui.dp(a, 34)));
-                rank.addView(Ui.text(a, String.valueOf(i + 1), 15, Ui.bold(),
-                        i == 0 ? Ui.PAPER : Ui.INK));
                 rowL.addView(rank);
+                View thumb = ImageLoader.thumb(a, (String) t[4], (String) t[0], 44);
+                LinearLayout.LayoutParams thp = Ui.lp(Ui.dp(a, 44), Ui.dp(a, 44));
+                thp.setMarginStart(Ui.dp(a, 10));
+                rowL.addView(thumb, thp);
                 LinearLayout info = Ui.col(a);
                 LinearLayout.LayoutParams ilp = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT);
                 ilp.weight = 1; ilp.setMarginStart(Ui.dp(a, 12)); ilp.setMarginEnd(Ui.dp(a, 12));
@@ -154,26 +162,47 @@ public class TodayUi {
             page.addView(Ui.emptyState(a, "ما كاش بيعات", ""));
         } else {
             for (final Db.Sale s : sales) {
-                LinearLayout rowL = Ui.row(a);
-                rowL.setClickable(true);
-                Ui.pressable(rowL);
-                rowL.setOnClickListener(new View.OnClickListener() {
+                LinearLayout card = Ui.col(a);
+                card.setClickable(true);
+                Ui.pressable(card);
+                card.setOnClickListener(new View.OnClickListener() {
                     @Override public void onClick(View v) { Receipt.show(a, s.id); }
                 });
-                rowL.setPadding(Ui.dp(a, 2), Ui.dp(a, 13), Ui.dp(a, 2), Ui.dp(a, 13));
-                LinearLayout info = Ui.col(a);
-                LinearLayout.LayoutParams ilp = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT);
-                ilp.weight = 1; ilp.setMarginEnd(Ui.dp(a, 12));
-                TextView items = Ui.text(a, s.itemsSummary, 15, Ui.semi(), Ui.INK);
-                items.setMaxLines(2);
-                info.addView(items);
+                card.setPadding(Ui.dp(a, 2), Ui.dp(a, 12), Ui.dp(a, 2), Ui.dp(a, 12));
+                // header: time + payment | total
+                LinearLayout head = Ui.row(a);
                 String when = DebtUi.fmtDay(s.ts)
                         + ("cash".equals(s.paymentType) ? " · نقدي"
                            : " · على دين " + (s.customerName == null ? "" : s.customerName));
-                info.addView(Ui.text(a, when, 13, Ui.reg(), Ui.MUTED));
-                rowL.addView(info, ilp);
-                rowL.addView(Ui.text(a, Money.fmt(s.total), 16, Ui.bold(), Ui.INK));
-                page.addView(rowL, Ui.lpW());
+                TextView whenLbl = Ui.text(a, when, 13, Ui.semi(), Ui.MUTED);
+                LinearLayout.LayoutParams whp = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT);
+                whp.weight = 1; whp.setMarginEnd(Ui.dp(a, 12));
+                head.addView(whenLbl, whp);
+                head.addView(Ui.text(a, Money.fmt(s.total), 17, Ui.bold(), Ui.INK));
+                card.addView(head, Ui.lpW());
+                // one line per item: thumb, name, qty, line total (no bidi garble)
+                for (Db.SaleItem it : a.db.saleItems(s.id)) {
+                    LinearLayout line = Ui.row(a);
+                    LinearLayout.LayoutParams lnp = Ui.lpW();
+                    lnp.topMargin = Ui.dp(a, 8);
+                    line.addView(ImageLoader.thumb(a, it.photo, it.name, 36));
+                    TextView n = Ui.text(a, it.name, 14.5f, Ui.semi(), Ui.INK);
+                    n.setMaxLines(1);
+                    n.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    LinearLayout.LayoutParams nlp = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    nlp.weight = 1;
+                    nlp.setMarginStart(Ui.dp(a, 10)); nlp.setMarginEnd(Ui.dp(a, 8));
+                    line.addView(n, nlp);
+                    line.addView(Ui.badge(a, it.weightBased
+                            ? Money.weightLabel(it.qty) : "×" + it.qty, false));
+                    TextView lt = Ui.text(a, Money.fmt(it.total()), 14, Ui.semi(), Ui.INK2);
+                    LinearLayout.LayoutParams ltp = Ui.lp(ViewGroup.LayoutParams.WRAP_CONTENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT);
+                    ltp.setMarginStart(Ui.dp(a, 10));
+                    line.addView(lt, ltp);
+                    card.addView(line, lnp);
+                }
+                page.addView(card, Ui.lpW());
                 page.addView(Ui.hairline(a));
             }
         }
@@ -217,35 +246,27 @@ public class TodayUi {
             }
         });
         page.addView(wipeBtn, wbp);
-        page.addView(section("حول"));
-        TextView attrib = Ui.text(a,
-                "بيانات وصور المنتجات من Open Food Facts، متاحة برخصة قاعدة البيانات المفتوحة ODbL.\n"
-                + "Contains information from Open Food Facts (https://world.openfoodfacts.org), "
-                + "which is made available under the Open Database License (ODbL) v1.0 "
-                + "(https://opendatacommons.org/licenses/odbl/1-0/). "
-                + "Product images are © their contributors under CC-BY-SA. "
-                + "Product names/brands remain trademarks of their owners.",
-                12, Ui.reg(), Ui.MUTED);
-        attrib.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams ap = Ui.lpW();
-        ap.topMargin = Ui.dp(a, 14);
-        page.addView(attrib, ap);
-        TextView offLink = Ui.text(a, "openfoodfacts.org", 13.5f, Ui.semi(), Ui.INK);
-        offLink.setGravity(Gravity.CENTER);
-        offLink.setPadding(0, Ui.dp(a, 8), 0, Ui.dp(a, 4));
-        offLink.setClickable(true);
-        offLink.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                try {
-                    a.startActivity(new Intent(Intent.ACTION_VIEW,
-                            Uri.parse("https://world.openfoodfacts.org")));
-                } catch (Exception e) { Ui.toast(a, "ما كاش متصفح"); }
-            }
+        LinearLayout privacyRow = Ui.row(a);
+        privacyRow.setBackground(Ui.bg(Ui.WASH, 16, a));
+        privacyRow.setPadding(Ui.dp(a, 18), Ui.dp(a, 16), Ui.dp(a, 18), Ui.dp(a, 16));
+        privacyRow.setClickable(true);
+        Ui.pressable(privacyRow);
+        privacyRow.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { PrivacyUi.show(a); }
         });
-        page.addView(offLink, Ui.lpW());
-        TextView ver = Ui.text(a, "Comptoir 1.3.1", 12, Ui.reg(), Ui.MUTED);
+        TextView pl = Ui.text(a, "سياسة الخصوصية", 15.5f, Ui.semi(), Ui.INK);
+        LinearLayout.LayoutParams plp = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT);
+        plp.weight = 1;
+        privacyRow.addView(pl, plp);
+        privacyRow.addView(Ui.icon(a, R.drawable.ic_chev, Ui.MUTED, 20));
+        LinearLayout.LayoutParams prp = Ui.lpW();
+        prp.topMargin = Ui.dp(a, 10);
+        page.addView(privacyRow, prp);
+        TextView ver = Ui.text(a, "Comptoir " + PrivacyUi.versionName(a), 12, Ui.reg(), Ui.MUTED);
         ver.setGravity(Gravity.CENTER);
-        page.addView(ver, Ui.lpW());
+        LinearLayout.LayoutParams vp = Ui.lpW();
+        vp.topMargin = Ui.dp(a, 18);
+        page.addView(ver, vp);
     }
 
     private LinearLayout.LayoutParams weightLp(boolean marginEnd) {
@@ -290,7 +311,7 @@ public class TodayUi {
         body.addView(closeRow("المبيعات", Money.fmt(total)));
         body.addView(closeRow("منها نقدي", Money.fmt(cash)));
         body.addView(closeRow("منها على الدين", Money.fmt(debtSales)));
-        body.addView(closeRow("ربح اليوم", Money.fmt(profit)));
+        body.addView(closeRow("الربح المعروف", Money.fmt(profit)));
         body.addView(closeRow("عدد البيعات", String.valueOf(count)));
         body.addView(closeRow("الدين الكلي", Money.fmt(totalDebt)));
         TextView ok = Ui.button(a, "تم", true);

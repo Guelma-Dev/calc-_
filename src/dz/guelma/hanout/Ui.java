@@ -267,6 +267,41 @@ public final class Ui {
         return d;
     }
 
+    /** Sheet that reliably opens the keyboard on the given field:
+     *  resize mode + explicit focus + showSoftInput after show, and a
+     *  tap on the field re-requests the IME (some OEM skins swallow the
+     *  first request inside bottom-gravity dialog windows). */
+    public static AlertDialog sheetWithKeyboard(final Context c, View content, final EditText focus) {
+        AlertDialog d = sheet(c, content);
+        Window w = d.getWindow();
+        if (w != null) {
+            w.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                    | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+            w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
+                    | android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+        }
+        if (focus != null) {
+            focus.setFocusable(true);
+            focus.setFocusableInTouchMode(true);
+            focus.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { showKeyboard(c, focus); }
+            });
+            focus.postDelayed(new Runnable() {
+                @Override public void run() { showKeyboard(c, focus); }
+            }, 250);
+        }
+        return d;
+    }
+
+    public static void showKeyboard(Context c, View v) {
+        v.requestFocus();
+        android.view.inputmethod.InputMethodManager imm =
+                (android.view.inputmethod.InputMethodManager)
+                        c.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) imm.showSoftInput(v,
+                android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+    }
+
     public static LinearLayout sheetBody(Context c, String title, String desc) {
         LinearLayout l = col(c);
         l.setPadding(dp(c, 20), dp(c, 14), dp(c, 20), dp(c, 20));

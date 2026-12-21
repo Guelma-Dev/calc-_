@@ -78,6 +78,42 @@ public class LaunchTest {
         c.pause().stop().destroy();
     }
 
+    @Test public void statsTabsProfitHonestyAndPhotoBackfill() {
+        ctx().deleteDatabase("hanout.db");
+        ActivityController<MainActivity> c =
+                Robolectric.buildActivity(MainActivity.class).create().start().resume();
+        MainActivity a = c.get();
+        // product registered before catalog images: photo empty
+        Db.Product p = new Db.Product();
+        p.name = "Fendjel"; p.barcode = "6135382000240";
+        p.price = 40; p.cost = 0; p.stock = 10; p.category = "مشروبات";
+        long pid = a.db.saveProduct(p);
+        assertTrue(pid > 0);
+        // catalog knows its image -> backfill heals it
+        Catalog.Entry e = new Catalog.Entry();
+        e.barcode = "6135382000240"; e.name = "Fendjel";
+        e.photo = "https://images.openfoodfacts.org/x.jpg";
+        e.finishNorm();
+        Catalog.install(java.util.Collections.singletonList(e));
+        a.db.backfillPhotos();
+        assertFalse("photo healed from catalog", a.db.byId(pid).photo.isEmpty());
+        // sale with unknown cost: profit 0, flagged partial (not 100%)
+        Db.Product saved = a.db.byId(pid);
+        long saleId = a.db.recordSale(
+                java.util.Collections.singletonList(new Db.CartLine(saved, 2)), "cash", 0);
+        assertTrue(saleId > 0);
+        java.util.List<Db.Sale> sales = a.db.salesBetween(0, Long.MAX_VALUE);
+        assertEquals(1, sales.size());
+        assertEquals(80, sales.get(0).total);
+        assertEquals(0, sales.get(0).profit);
+        assertTrue(sales.get(0).profitPartial);
+        assertEquals(0, sales.get(0).knownCostRevenue);
+        // every tab opens, incl. new statistics
+        for (int i = 0; i < 5; i++) a.showTab(i);
+        assertFalse(a.isFinishing());
+        c.pause().stop().destroy();
+    }
+
     private void insertProduct(SQLiteDatabase db, String name, String barcode,
                                long price, long stock) {
         ContentValues v = new ContentValues();
