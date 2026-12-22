@@ -31,9 +31,24 @@ public final class Ui {
     public static final int WASH = 0xFFF4F4F2;
     public static final int WASH2 = 0xFFECECE8;
     public static final int LINE = 0xFFE4E4E0;
-    public static final int LINE_STRONG = 0xFFC9C9C4;
+    public static final int LINE_STRONG = 0xFF8F8F89; // >=3:1 on paper
     public static final int DANGER = 0xFFB3261E;
     public static final int ON_DARK_MUTED = 0xFFC8C8C8;
+
+    // ---- unified scale (Phase D): one type/spacing/radius ladder ----
+    public static final float T_CAPTION = 12.5f;
+    public static final float T_BODY = 15f;
+    public static final float T_LABEL = 13.5f;
+    public static final float T_TITLE = 16f;
+    public static final float T_SHEET = 19f;
+    public static final float T_HERO = 34f;
+    public static final int S_PAGE = 16;
+    public static final int S_GAP = 10;
+    public static final int S_SECTION = 24;
+    public static final float R_CARD = 18f;
+    public static final float R_HERO = 20f;
+    public static final float R_BTN = 16f;
+    public static final int TOUCH_MIN = 48;
 
     private static Typeface regular, medium, semi, bold;
 
@@ -137,6 +152,7 @@ public final class Ui {
         b.setBackground(primary ? bg(INK, 16, c) : bgStroke(PAPER, INK, 1.5f, 16, c));
         b.setClickable(true);
         b.setFocusable(true);
+        b.setContentDescription(label);
         pressable(b);
         return b;
     }
@@ -148,6 +164,7 @@ public final class Ui {
         b.setBackground(bg(WASH, 16, c));
         b.setClickable(true);
         b.setFocusable(true);
+        b.setContentDescription(label);
         pressable(b);
         return b;
     }
@@ -157,13 +174,16 @@ public final class Ui {
         iv.setImageResource(res);
         iv.setColorFilter(tint);
         iv.setLayoutParams(lp(dp(c, sizeDp), dp(c, sizeDp)));
+        // Decorative: the clickable parent carries the TalkBack label.
+        iv.setImportantForAccessibility(
+                View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         return iv;
     }
 
     public static EditText input(Context c, String hint, boolean numeric, boolean decimal) {
         EditText e = new EditText(c);
         e.setHint(hint);
-        e.setHintTextColor(0xFFA8A8A4);
+        e.setHintTextColor(MUTED); // hints carry instructions: AA
         e.setTextColor(INK);
         e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         e.setTypeface(medium);
@@ -188,7 +208,10 @@ public final class Ui {
     /** Label + input field block. */
     public static LinearLayout field(Context c, String label, EditText input) {
         LinearLayout l = col(c);
-        TextView t = text(c, label, 13.5f, semi(), INK2);
+        TextView t = text(c, label, T_LABEL, semi(), INK2);
+        if (input.getId() == View.NO_ID) input.setId(View.generateViewId());
+        t.setLabelFor(input.getId());
+        input.setContentDescription(label);
         t.setPadding(dp(c, 2), 0, dp(c, 2), dp(c, 6));
         l.addView(t);
         l.addView(input, lpW());
@@ -201,10 +224,13 @@ public final class Ui {
     public static TextView chip(Context c, String label, boolean selected) {
         TextView t = text(c, label, 14, semi(), selected ? PAPER : INK2);
         t.setGravity(Gravity.CENTER);
-        t.setMinHeight(dp(c, 42));
+        t.setMinHeight(dp(c, TOUCH_MIN));
         t.setPadding(dp(c, 16), dp(c, 8), dp(c, 16), dp(c, 8));
         t.setBackground(selected ? bg(INK, 99, c) : bgStroke(PAPER, LINE_STRONG, 1, 99, c));
         t.setClickable(true);
+        t.setFocusable(true);
+        t.setSelected(selected);
+        t.setContentDescription(label);
         pressable(t);
         LinearLayout.LayoutParams p = lp(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -240,9 +266,99 @@ public final class Ui {
         return l;
     }
 
+    /** Empty state with exactly one next step. */
+    public static LinearLayout emptyState(Context c, String title, String sub,
+                                          String actionLabel,
+                                          View.OnClickListener action) {
+        LinearLayout l = emptyState(c, title, sub);
+        if (actionLabel != null && action != null) {
+            TextView b = button(c, actionLabel, true);
+            LinearLayout.LayoutParams bp = lpW();
+            bp.topMargin = dp(c, 16);
+            b.setOnClickListener(action);
+            l.addView(b, bp);
+        }
+        return l;
+    }
+
+    /** Unified black hero (every tab): radius/padding identical. */
+    public static LinearLayout hero(Context c) {
+        LinearLayout h = col(c);
+        h.setBackground(bg(INK, R_HERO, c));
+        h.setPadding(dp(c, 20), dp(c, 18), dp(c, 20), dp(c, 18));
+        return h;
+    }
+
+    /** Hero total that shrinks instead of clipping/wrapping «دج». */
+    public static TextView heroValue(Context c, String value) {
+        TextView v = text(c, value, T_HERO, bold(), PAPER);
+        v.setMaxLines(1);
+        autoSize(v, 20, 38);
+        return v;
+    }
+
+    public static void autoSize(TextView v, int minSp, int maxSp) {
+        v.setAutoSizeTextTypeUniformWithConfiguration(minSp, maxSp, 1,
+                TypedValue.COMPLEX_UNIT_SP);
+    }
+
+    /** Shared stat box (Today + Stats were drifting copies). */
+    public static LinearLayout statBox(Context c, String value, String label) {
+        LinearLayout box = col(c);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setBackground(bgStroke(PAPER, LINE, 1, R_CARD, c));
+        box.setPadding(dp(c, 8), dp(c, 14), dp(c, 8), dp(c, 14));
+        TextView v = text(c, value, 18, bold(), INK);
+        v.setGravity(Gravity.CENTER);
+        v.setMaxLines(1);
+        autoSize(v, 12, 18);
+        box.addView(v);
+        TextView l = text(c, label, T_CAPTION, semi(), MUTED);
+        l.setGravity(Gravity.CENTER);
+        l.setMaxLines(1);
+        box.addView(l);
+        box.setContentDescription(label + " " + value);
+        return box;
+    }
+
+    public static TextView section(Context c, String title) {
+        TextView t = text(c, title, T_TITLE, bold(), INK);
+        LinearLayout.LayoutParams p = lpW();
+        p.topMargin = dp(c, S_SECTION); p.bottomMargin = dp(c, S_GAP);
+        t.setLayoutParams(p);
+        return t;
+    }
+
+    /** TalkBack label + focus for an icon-only / custom control. */
+    public static <T extends View> T label(T v, String desc) {
+        v.setContentDescription(desc);
+        v.setFocusable(true);
+        return v;
+    }
+
+    /** Arabic-only app: layout is RTL whatever the phone language is
+     *  (a French-locale phone must not mirror the whole shop). */
+    public static void forceRtl(android.app.Activity a) {
+        a.getWindow().getDecorView()
+                .setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+    }
+
+    /** Standalone Latin run (barcode, phone): read left-to-right. */
+    public static void ltr(TextView t) {
+        t.setTextDirection(View.TEXT_DIRECTION_LTR);
+        t.setGravity(Gravity.START);
+    }
+
+    /** Arabic date with Latin numerals, like every amount. */
+    public static String arabicDate(String pattern, java.util.Date d) {
+        return new java.text.SimpleDateFormat(pattern,
+                java.util.Locale.forLanguageTag("ar-u-nu-latn")).format(d);
+    }
+
     public static void toast(Context c, String msg) {
         Toast t = new Toast(c);
         TextView v = text(c, msg, 15, semi(), PAPER);
+        v.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         v.setGravity(Gravity.CENTER);
         v.setPadding(dp(c, 20), dp(c, 13), dp(c, 20), dp(c, 13));
         v.setBackground(bg(INK, 14, c));
@@ -254,7 +370,9 @@ public final class Ui {
 
     /** Bottom-sheet style dialog with our own content. Returns dialog. */
     public static AlertDialog sheet(Context c, View content) {
-        AlertDialog d = new AlertDialog.Builder(c).setView(content).create();
+        content.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        final AlertDialog d = new AlertDialog.Builder(c).setView(content).create();
+        wireSheetClose(content, d);
         Window w = d.getWindow();
         if (w != null) {
             w.setBackgroundDrawable(bg(PAPER, 24, c));
@@ -267,6 +385,19 @@ public final class Ui {
             w2.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
         return d;
+    }
+
+    private static void wireSheetClose(View v, final AlertDialog d) {
+        if ("sheet_close".equals(v.getTag())) {
+            v.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View x) { d.dismiss(); }
+            });
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++)
+                wireSheetClose(g.getChildAt(i), d);
+        }
     }
 
     /** Sheet that reliably opens the keyboard on the given field:
@@ -306,15 +437,41 @@ public final class Ui {
 
     public static LinearLayout sheetBody(Context c, String title, String desc) {
         LinearLayout l = col(c);
-        l.setPadding(dp(c, 20), dp(c, 14), dp(c, 20), dp(c, 20));
+        l.setPadding(dp(c, 20), dp(c, 10), dp(c, 20), dp(c, 20));
         View grab = new View(c);
-        grab.setBackground(bg(WASH2, 99, c));
-        LinearLayout.LayoutParams gp = lp(dp(c, 44), dp(c, 5));
+        grab.setBackground(bg(LINE_STRONG, 99, c)); // visible handle
+        grab.setImportantForAccessibility(
+                View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        LinearLayout.LayoutParams gp = lp(dp(c, 56), dp(c, 6));
         gp.gravity = Gravity.CENTER_HORIZONTAL;
-        gp.bottomMargin = dp(c, 16);
+        gp.bottomMargin = dp(c, 6);
         grab.setLayoutParams(gp);
         l.addView(grab);
-        if (title != null) l.addView(text(c, title, 19, bold(), INK));
+        LinearLayout titleRow = row(c);
+        if (title != null) {
+            TextView t = text(c, title, T_SHEET, bold(), INK);
+            t.setMaxLines(2);
+            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams tp = lp(0,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            tp.weight = 1;
+            titleRow.addView(t, tp);
+        } else {
+            View sp = new View(c);
+            LinearLayout.LayoutParams tp = lp(0, 1);
+            tp.weight = 1;
+            titleRow.addView(sp, tp);
+        }
+        TextView close = text(c, "✕", 18, semi(), INK2);
+        close.setGravity(Gravity.CENTER);
+        close.setBackground(bg(WASH, 99, c));
+        close.setLayoutParams(lp(dp(c, TOUCH_MIN), dp(c, TOUCH_MIN)));
+        close.setTag("sheet_close");
+        close.setClickable(true);
+        label(close, "سكّر");
+        pressable(close);
+        titleRow.addView(close);
+        l.addView(titleRow, lpW());
         if (desc != null) {
             TextView d = text(c, desc, 14, reg(), MUTED);
             LinearLayout.LayoutParams p = lpW();
@@ -335,12 +492,12 @@ public final class Ui {
         return s;
     }
 
+    /** Strict integer (see Money.parseLongText): invalid/empty = 0,
+     *  which every caller already treats as "not written". No double,
+     *  no silent decimal/comma/exponent reinterpretation. */
     public static long parseLong(EditText e) {
-        try {
-            String s = e.getText().toString().trim().replace(",", "").replace(" ", "");
-            if (s.isEmpty()) return 0;
-            return Math.round(Double.parseDouble(s));
-        } catch (Exception ex) { return 0; }
+        Long v = Money.parseLongText(e.getText().toString());
+        return v == null ? 0 : v;
     }
 
     public static void setStatusBarDark(android.app.Activity a) {

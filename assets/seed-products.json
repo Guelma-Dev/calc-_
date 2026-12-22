@@ -1,6 +1,6 @@
 {
   "generated": "2026-12-20",
-  "note": "أسعار استرشادية يعدّلها صاحب المحل — سعر التكلفة تقديري (~88% من سعر البيع) وليس سعر جملة مؤكد. الباركودات الموجودة فقط هي الموثقة من Open Food Facts؛ الباقي فارغ عمدا. بادئة الجزائر GS1 هي 613 وليست 619 (619 تونس).",
+  "note": "أسعار بيع استرشادية يعدّلها صاحب المحل. سعر الشراء غير معروف والمخزون غير متتبَّع حتى يكتبهما صاحب المحل — لا ربح ولا تنبيه مخزون من أرقام مخترعة. الباركودات الموجودة فقط هي الموثقة من Open Food Facts؛ الباقي فارغ عمدا. بادئة الجزائر GS1 هي 613 وليست 619 (619 تونس).",
   "sources": [
     "مديرية التجارة ولاية ميلة: أسعار الجملة والتجزئة 14-12-2026 (dcwmila.dz)",
     "مديرية التجارة تيزي وزو: كشف الأسعار سبتمبر 2025 (dcwtiziouzou.dz)",
@@ -14,1063 +14,1063 @@
       "name": "حليب كانديا كامل الدسم 1ل",
       "barcode": "",
       "price": 130,
-      "cost": 115,
       "category": "ألبان",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 115
     },
     {
       "name": "حليب كانديا سيلويت 1ل",
       "barcode": "6130433000200",
       "price": 130,
-      "cost": 115,
       "category": "ألبان",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 115
     },
     {
       "name": "حليب كانديا 50سل",
       "barcode": "6130433001245",
       "price": 70,
-      "cost": 60,
       "category": "ألبان",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 60
     },
     {
       "name": "حليب مبستر كيس 1ل",
       "barcode": "",
       "price": 25,
-      "cost": 22,
       "category": "ألبان",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 22
     },
     {
       "name": "حليب كاندي شوكو 20سل",
       "barcode": "6130433000354",
       "price": 45,
-      "cost": 40,
       "category": "ألبان",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 40
     },
     {
       "name": "لبن صومام 1ل",
       "barcode": "6130760003769",
       "price": 110,
-      "cost": 95,
       "category": "ألبان",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 95
     },
     {
       "name": "ياغورت صومام طبيعي 100غ",
       "barcode": "6130760000102",
       "price": 25,
-      "cost": 22,
       "category": "ألبان",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 22
     },
     {
       "name": "ياغورت صومام يوناني 100غ",
       "barcode": "6130760007224",
       "price": 60,
-      "cost": 55,
       "category": "ألبان",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 55
     },
     {
       "name": "ياغو صومام 170غ",
       "barcode": "6130760004889",
       "price": 45,
-      "cost": 40,
       "category": "ألبان",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 40
     },
     {
       "name": "ياغو صومام 500غ",
       "barcode": "6130760006395",
       "price": 100,
-      "cost": 90,
       "category": "ألبان",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 90
     },
     {
       "name": "جبن مثلثات 16 قطعة",
       "barcode": "",
       "price": 160,
-      "cost": 140,
       "category": "ألبان",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 140
     },
     {
       "name": "جبن مثلثات 24 قطعة",
       "barcode": "",
       "price": 215,
-      "cost": 190,
       "category": "ألبان",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 190
     },
     {
       "name": "جبن ذائب 500غ",
       "barcode": "",
       "price": 250,
-      "cost": 220,
       "category": "ألبان",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 220
     },
     {
       "name": "حليب مجفف 500غ",
       "barcode": "",
       "price": 520,
-      "cost": 460,
       "category": "ألبان",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 460
     },
     {
       "name": "حليب مكثف محلى نيسلي",
       "barcode": "",
       "price": 350,
-      "cost": 310,
       "category": "ألبان",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 310
     },
     {
       "name": "زبدة 250غ",
       "barcode": "",
       "price": 280,
-      "cost": 245,
       "category": "ألبان",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 245
     },
     {
       "name": "مارغرين ماتينا 250غ",
       "barcode": "",
       "price": 90,
-      "cost": 80,
       "category": "ألبان",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 80
     },
     {
       "name": "بيض صفيحة 30 بيضة",
       "barcode": "",
       "price": 600,
-      "cost": 530,
       "category": "ألبان وبيض",
       "weightBased": false,
-      "unit": "صفيحة"
+      "unit": "صفيحة",
+      "seedCost": 530
     },
     {
       "name": "بيض حبة",
       "barcode": "",
       "price": 20,
-      "cost": 18,
       "category": "ألبان وبيض",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 18
     },
     {
       "name": "ماء معدني يوکوس 1.5ل",
       "barcode": "6130686000170",
       "price": 40,
-      "cost": 35,
       "category": "مشروبات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 35
     },
     {
       "name": "ماء معدني سلسبيل 1.5ل",
       "barcode": "6130669000012",
       "price": 40,
-      "cost": 35,
       "category": "مشروبات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 35
     },
     {
       "name": "ماء منبع أويس 1.5ل",
       "barcode": "6135240000016",
       "price": 40,
-      "cost": 35,
       "category": "مشروبات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 35
     },
     {
       "name": "ماء معدني 0.5ل",
       "barcode": "",
       "price": 25,
-      "cost": 22,
       "category": "مشروبات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 22
     },
     {
       "name": "ماء معدني فاردو 6×1.5ل",
       "barcode": "",
       "price": 210,
-      "cost": 185,
       "category": "مشروبات",
       "weightBased": false,
-      "unit": "فاردو"
+      "unit": "فاردو",
+      "seedCost": 185
     },
     {
       "name": "عصير رويبة كوكتيل 1ل",
       "barcode": "6130002000136",
       "price": 140,
-      "cost": 125,
       "category": "مشروبات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 125
     },
     {
       "name": "عصير إفري إفروي عنب 1ل",
       "barcode": "6130093056975",
       "price": 130,
-      "cost": 115,
       "category": "مشروبات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 115
     },
     {
       "name": "عصير إفري إفروي برتقال 1ل",
       "barcode": "6130093065878",
       "price": 130,
-      "cost": 115,
       "category": "مشروبات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 115
     },
     {
       "name": "ليموناضة إفري 2ل",
       "barcode": "6130093059211",
       "price": 160,
-      "cost": 140,
       "category": "مشروبات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 140
     },
     {
       "name": "عصير رامي 1ل",
       "barcode": "",
       "price": 120,
-      "cost": 105,
       "category": "مشروبات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 105
     },
     {
       "name": "عصير رامي صغير 24سل",
       "barcode": "",
       "price": 60,
-      "cost": 55,
       "category": "مشروبات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 55
     },
     {
       "name": "حمود بوعلام ليموناضة 1ل",
       "barcode": "6130695111126",
       "price": 90,
-      "cost": 80,
       "category": "مشروبات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 80
     },
     {
       "name": "حمود بوعلام غازوز أبيض 33سل",
       "barcode": "6130695111287",
       "price": 60,
-      "cost": 55,
       "category": "مشروبات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 55
     },
     {
       "name": "سيليكتو حمود 24سل",
       "barcode": "6130695113892",
       "price": 60,
-      "cost": 55,
       "category": "مشروبات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 55
     },
     {
       "name": "سليم أناناس 1ل",
       "barcode": "6130695112543",
       "price": 90,
-      "cost": 80,
       "category": "مشروبات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 80
     },
     {
       "name": "إفري غازوز برتقال 1.25ل",
       "barcode": "6130093062792",
       "price": 100,
-      "cost": 90,
       "category": "مشروبات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 90
     },
     {
       "name": "إفري غازوز أناناس 1.25ل",
       "barcode": "6130093062853",
       "price": 100,
-      "cost": 90,
       "category": "مشروبات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 90
     },
     {
       "name": "كوكاكولا 1ل",
       "barcode": "",
       "price": 100,
-      "cost": 90,
       "category": "مشروبات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 90
     },
     {
       "name": "كوكاكولا علبة 33سل",
       "barcode": "",
       "price": 70,
-      "cost": 60,
       "category": "مشروبات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 60
     },
     {
       "name": "قهوة فاكتو 250غ",
       "barcode": "",
       "price": 250,
-      "cost": 220,
       "category": "مشروبات",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 220
     },
     {
       "name": "قهوة 1001 250غ",
       "barcode": "",
       "price": 250,
-      "cost": 220,
       "category": "مشروبات",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 220
     },
     {
       "name": "شاي أخضر 250غ",
       "barcode": "",
       "price": 250,
-      "cost": 220,
       "category": "مشروبات",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 220
     },
     {
       "name": "زيت عافية 5ل",
       "barcode": "",
       "price": 650,
-      "cost": 570,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 570
     },
     {
       "name": "زيت عافية 2ل",
       "barcode": "6133136000386",
       "price": 250,
-      "cost": 220,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 220
     },
     {
       "name": "زيت مائدة 1ل",
       "barcode": "",
       "price": 125,
-      "cost": 110,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 110
     },
     {
       "name": "سكر أبيض معبأ 1كغ",
       "barcode": "",
       "price": 95,
-      "cost": 85,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "كيس"
+      "unit": "كيس",
+      "seedCost": 85
     },
     {
       "name": "سكر أبيض معبأ 5كغ",
       "barcode": "",
       "price": 460,
-      "cost": 405,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "كيس"
+      "unit": "كيس",
+      "seedCost": 405
     },
     {
       "name": "سميد عادي كيس 25كغ",
       "barcode": "",
       "price": 900,
-      "cost": 790,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "كيس"
+      "unit": "كيس",
+      "seedCost": 790
     },
     {
       "name": "سميد ممتاز كيس 25كغ",
       "barcode": "",
       "price": 1000,
-      "cost": 880,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "كيس"
+      "unit": "كيس",
+      "seedCost": 880
     },
     {
       "name": "سميد كيس 10كغ",
       "barcode": "",
       "price": 380,
-      "cost": 335,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "كيس"
+      "unit": "كيس",
+      "seedCost": 335
     },
     {
       "name": "فرينة مدعمة 1كغ",
       "barcode": "",
       "price": 28,
-      "cost": 25,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "كيس"
+      "unit": "كيس",
+      "seedCost": 25
     },
     {
       "name": "فرينة 5كغ",
       "barcode": "",
       "price": 300,
-      "cost": 265,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "كيس"
+      "unit": "كيس",
+      "seedCost": 265
     },
     {
       "name": "طماطم مصبرة 800غ",
       "barcode": "",
       "price": 250,
-      "cost": 220,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 220
     },
     {
       "name": "طماطم مصبرة 400غ",
       "barcode": "",
       "price": 140,
-      "cost": 125,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 125
     },
     {
       "name": "عجائن غذائية 500غ",
       "barcode": "",
       "price": 90,
-      "cost": 80,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "كيس"
+      "unit": "كيس",
+      "seedCost": 80
     },
     {
       "name": "كسكس 1كغ",
       "barcode": "",
       "price": 160,
-      "cost": 140,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "كيس"
+      "unit": "كيس",
+      "seedCost": 140
     },
     {
       "name": "أرز معبأ 1كغ",
       "barcode": "",
       "price": 180,
-      "cost": 160,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "كيس"
+      "unit": "كيس",
+      "seedCost": 160
     },
     {
       "name": "ملح 1كغ",
       "barcode": "",
       "price": 40,
-      "cost": 35,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "كيس"
+      "unit": "كيس",
+      "seedCost": 35
     },
     {
       "name": "خل 1ل",
       "barcode": "",
       "price": 60,
-      "cost": 55,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 55
     },
     {
       "name": "مايونيز فلوريال 200غ",
       "barcode": "6130234004988",
       "price": 150,
-      "cost": 130,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 130
     },
     {
       "name": "مربى فراولة سيفيتال 400غ",
       "barcode": "6130234005220",
       "price": 220,
-      "cost": 195,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 195
     },
     {
       "name": "سمن مدينة 500غ",
       "barcode": "6130234001666",
       "price": 300,
-      "cost": 265,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 265
     },
     {
       "name": "خميرة جافة 500غ",
       "barcode": "",
       "price": 400,
-      "cost": 350,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 350
     },
     {
       "name": "خميرة خبز صغيرة 10غ",
       "barcode": "",
       "price": 20,
-      "cost": 18,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 18
     },
     {
       "name": "تون معلب 160غ",
       "barcode": "",
       "price": 220,
-      "cost": 195,
       "category": "معلبات",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 195
     },
     {
       "name": "سردين معلب 125غ",
       "barcode": "",
       "price": 150,
-      "cost": 130,
       "category": "معلبات",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 130
     },
     {
       "name": "زيتون أخضر معلب 350غ",
       "barcode": "",
       "price": 180,
-      "cost": 160,
       "category": "معلبات",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 160
     },
     {
       "name": "حمص معلب 400غ",
       "barcode": "",
       "price": 120,
-      "cost": 105,
       "category": "معلبات",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 105
     },
     {
       "name": "سميد سائب",
       "barcode": "",
       "price": 40,
-      "cost": 35,
       "category": "سائب",
       "weightBased": true,
-      "unit": "كغ"
+      "unit": "كغ",
+      "seedCost": 35
     },
     {
       "name": "فرينة سائب",
       "barcode": "",
       "price": 70,
-      "cost": 60,
       "category": "سائب",
       "weightBased": true,
-      "unit": "كغ"
+      "unit": "كغ",
+      "seedCost": 60
     },
     {
       "name": "سكر أبيض سائب",
       "barcode": "",
       "price": 90,
-      "cost": 80,
       "category": "سائب",
       "weightBased": true,
-      "unit": "كغ"
+      "unit": "كغ",
+      "seedCost": 80
     },
     {
       "name": "قهوة مطحونة سائب",
       "barcode": "",
       "price": 1000,
-      "cost": 880,
       "category": "سائب",
       "weightBased": true,
-      "unit": "كغ"
+      "unit": "كغ",
+      "seedCost": 880
     },
     {
       "name": "عدس سائب",
       "barcode": "",
       "price": 260,
-      "cost": 230,
       "category": "سائب",
       "weightBased": true,
-      "unit": "كغ"
+      "unit": "كغ",
+      "seedCost": 230
     },
     {
       "name": "حمص سائب",
       "barcode": "",
       "price": 390,
-      "cost": 345,
       "category": "سائب",
       "weightBased": true,
-      "unit": "كغ"
+      "unit": "كغ",
+      "seedCost": 345
     },
     {
       "name": "فاصولياء جافة سائب",
       "barcode": "",
       "price": 360,
-      "cost": 315,
       "category": "سائب",
       "weightBased": true,
-      "unit": "كغ"
+      "unit": "كغ",
+      "seedCost": 315
     },
     {
       "name": "أرز أبيض سائب",
       "barcode": "",
       "price": 180,
-      "cost": 160,
       "category": "سائب",
       "weightBased": true,
-      "unit": "كغ"
+      "unit": "كغ",
+      "seedCost": 160
     },
     {
       "name": "أرز مفور سائب",
       "barcode": "",
       "price": 240,
-      "cost": 210,
       "category": "سائب",
       "weightBased": true,
-      "unit": "كغ"
+      "unit": "كغ",
+      "seedCost": 210
     },
     {
       "name": "كسكس سائب",
       "barcode": "",
       "price": 150,
-      "cost": 130,
       "category": "سائب",
       "weightBased": true,
-      "unit": "كغ"
+      "unit": "كغ",
+      "seedCost": 130
     },
     {
       "name": "عجائن سائب",
       "barcode": "",
       "price": 160,
-      "cost": 140,
       "category": "سائب",
       "weightBased": true,
-      "unit": "كغ"
+      "unit": "كغ",
+      "seedCost": 140
     },
     {
       "name": "شاي سائب",
       "barcode": "",
       "price": 1000,
-      "cost": 880,
       "category": "سائب",
       "weightBased": true,
-      "unit": "كغ"
+      "unit": "كغ",
+      "seedCost": 880
     },
     {
       "name": "فول جاف سائب",
       "barcode": "",
       "price": 300,
-      "cost": 265,
       "category": "سائب",
       "weightBased": true,
-      "unit": "كغ"
+      "unit": "كغ",
+      "seedCost": 265
     },
     {
       "name": "تمر سائب",
       "barcode": "",
       "price": 450,
-      "cost": 395,
       "category": "سائب",
       "weightBased": true,
-      "unit": "كغ"
+      "unit": "كغ",
+      "seedCost": 395
     },
     {
       "name": "زبيب سائب",
       "barcode": "",
       "price": 700,
-      "cost": 615,
       "category": "سائب",
       "weightBased": true,
-      "unit": "كغ"
+      "unit": "كغ",
+      "seedCost": 615
     },
     {
       "name": "فول سوداني سائب",
       "barcode": "",
       "price": 600,
-      "cost": 530,
       "category": "سائب",
       "weightBased": true,
-      "unit": "كغ"
+      "unit": "كغ",
+      "seedCost": 530
     },
     {
       "name": "شوكولاتة أمباسادور بالحليب 100غ",
       "barcode": "6130014080010",
       "price": 180,
-      "cost": 160,
       "category": "حلويات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 160
     },
     {
       "name": "شوكولاتة أمباسادور سوداء 100غ",
       "barcode": "6130014080119",
       "price": 180,
-      "cost": 160,
       "category": "حلويات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 160
     },
     {
       "name": "شوكولاتة أمباسادور سوداء 70% 100غ",
       "barcode": "6130014350120",
       "price": 220,
-      "cost": 195,
       "category": "حلويات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 195
     },
     {
       "name": "شوكولاتة بيمو بيضاء بالمكسرات",
       "barcode": "6130014350212",
       "price": 180,
-      "cost": 160,
       "category": "حلويات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 160
     },
     {
       "name": "بسكويت بيمو دوبل ميكس",
       "barcode": "6130014300446",
       "price": 80,
-      "cost": 70,
       "category": "حلويات",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 70
     },
     {
       "name": "بسكويت بيمو كروك ماتان 325غ",
       "barcode": "6130015061933",
       "price": 120,
-      "cost": 105,
       "category": "حلويات",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 105
     },
     {
       "name": "بسكويت محشي صغير",
       "barcode": "",
       "price": 30,
-      "cost": 26,
       "category": "حلويات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 26
     },
     {
       "name": "كيك صغير محشي",
       "barcode": "",
       "price": 40,
-      "cost": 35,
       "category": "حلويات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 35
     },
     {
       "name": "علكة علبة صغيرة",
       "barcode": "",
       "price": 50,
-      "cost": 45,
       "category": "حلويات",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 45
     },
     {
       "name": "شيبس كيس صغير",
       "barcode": "",
       "price": 50,
-      "cost": 45,
       "category": "حلويات وموالح",
       "weightBased": false,
-      "unit": "كيس"
+      "unit": "كيس",
+      "seedCost": 45
     },
     {
       "name": "شيبس كيس كبير",
       "barcode": "",
       "price": 100,
-      "cost": 90,
       "category": "حلويات وموالح",
       "weightBased": false,
-      "unit": "كيس"
+      "unit": "كيس",
+      "seedCost": 90
     },
     {
       "name": "مكسرات مشكلة كيس صغير",
       "barcode": "",
       "price": 100,
-      "cost": 90,
       "category": "حلويات وموالح",
       "weightBased": false,
-      "unit": "كيس"
+      "unit": "كيس",
+      "seedCost": 90
     },
     {
       "name": "شوكولاتة دهن 400غ",
       "barcode": "",
       "price": 450,
-      "cost": 395,
       "category": "حلويات",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 395
     },
     {
       "name": "عسل طبيعي 500غ",
       "barcode": "",
       "price": 1300,
-      "cost": 1145,
       "category": "مواد أساسية",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 1145
     },
     {
       "name": "خبز عادي",
       "barcode": "",
       "price": 10,
-      "cost": 9,
       "category": "خبز ومخبوزات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 9
     },
     {
       "name": "خبز محسن",
       "barcode": "",
       "price": 15,
-      "cost": 13,
       "category": "خبز ومخبوزات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 13
     },
     {
       "name": "كرواسون",
       "barcode": "",
       "price": 50,
-      "cost": 45,
       "category": "خبز ومخبوزات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 45
     },
     {
       "name": "مطلوع",
       "barcode": "",
       "price": 30,
-      "cost": 26,
       "category": "خبز ومخبوزات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 26
     },
     {
       "name": "سائل جلي إيزيس بريل",
       "barcode": "",
       "price": 190,
-      "cost": 165,
       "category": "تنظيف",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 165
     },
     {
       "name": "مسحوق غسيل 500غ",
       "barcode": "",
       "price": 250,
-      "cost": 220,
       "category": "تنظيف",
       "weightBased": false,
-      "unit": "كيس"
+      "unit": "كيس",
+      "seedCost": 220
     },
     {
       "name": "مسحوق غسيل 1كغ",
       "barcode": "",
       "price": 450,
-      "cost": 395,
       "category": "تنظيف",
       "weightBased": false,
-      "unit": "كيس"
+      "unit": "كيس",
+      "seedCost": 395
     },
     {
       "name": "مسحوق غسيل صغير 100غ",
       "barcode": "",
       "price": 60,
-      "cost": 55,
       "category": "تنظيف",
       "weightBased": false,
-      "unit": "كيس"
+      "unit": "كيس",
+      "seedCost": 55
     },
     {
       "name": "صابون غسيل قطعة",
       "barcode": "",
       "price": 60,
-      "cost": 55,
       "category": "تنظيف",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 55
     },
     {
       "name": "ماء جافيل 1ل",
       "barcode": "",
       "price": 60,
-      "cost": 55,
       "category": "تنظيف",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 55
     },
     {
       "name": "منظف أرضية 1ل",
       "barcode": "",
       "price": 180,
-      "cost": 160,
       "category": "تنظيف",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 160
     },
     {
       "name": "صابون جسم قطعة",
       "barcode": "",
       "price": 80,
-      "cost": 70,
       "category": "نظافة شخصية",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 70
     },
     {
       "name": "شامبو 400مل",
       "barcode": "",
       "price": 350,
-      "cost": 310,
       "category": "نظافة شخصية",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 310
     },
     {
       "name": "معجون أسنان",
       "barcode": "",
       "price": 150,
-      "cost": 130,
       "category": "نظافة شخصية",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 130
     },
     {
       "name": "فرشاة أسنان",
       "barcode": "",
       "price": 80,
-      "cost": 70,
       "category": "نظافة شخصية",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 70
     },
     {
       "name": "ورق صحي 4 رولات",
       "barcode": "",
       "price": 150,
-      "cost": 130,
       "category": "نظافة شخصية",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 130
     },
     {
       "name": "مناديل ورقية علبة",
       "barcode": "",
       "price": 120,
-      "cost": 105,
       "category": "نظافة شخصية",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 105
     },
     {
       "name": "حفاضات أطفال علبة صغيرة",
       "barcode": "",
       "price": 600,
-      "cost": 530,
       "category": "نظافة شخصية",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 530
     },
     {
       "name": "فوط صحية علبة",
       "barcode": "",
       "price": 180,
-      "cost": 160,
       "category": "نظافة شخصية",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 160
     },
     {
       "name": "أكياس بلاستيك فاردو صغير",
       "barcode": "",
       "price": 100,
-      "cost": 90,
       "category": "متفرقات",
       "weightBased": false,
-      "unit": "حبة"
+      "unit": "حبة",
+      "seedCost": 90
     },
     {
       "name": "بطاريات AA زوج",
       "barcode": "",
       "price": 150,
-      "cost": 130,
       "category": "متفرقات",
       "weightBased": false,
-      "unit": "علبة"
+      "unit": "علبة",
+      "seedCost": 130
     }
   ]
 }

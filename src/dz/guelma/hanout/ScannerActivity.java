@@ -70,15 +70,19 @@ public class ScannerActivity extends Activity {
     private Db db;
     private final java.util.ArrayList<Long> scannedIds = new java.util.ArrayList<Long>();
     private final java.util.ArrayList<Long> scannedQtys = new java.util.ArrayList<Long>();
-    private String lastAcceptedCode = "";
-    private long lastAcceptedAt = 0;
+    private final ScanLogic.Gate gate = new ScanLogic.Gate();
     private String pendingUnknownCode = "";
     private int pendingUnknownFrames = 0;
     private boolean dialogOpen = false;
     private volatile boolean catalogReady = false;
+    private boolean catalogWaiting = false;
+    private TextView settingsBtn;
+    private EditText manualCode;
+    static final int REQ_CAMERA = 71;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Ui.forceRtl(this);
         Ui.initFonts(this);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         getWindow().setStatusBarColor(0xFF000000);
@@ -91,7 +95,17 @@ public class ScannerActivity extends Activity {
                 .build();
         scanner = BarcodeScanning.getClient(opts);
         db = new Db(this);
+        if (Db.corruptDetected) {
+            Ui.toast(this, "قاعدة البيانات خاسرة — ارجع للرئيسية");
+            finish();
+            return;
+        }
         buildUi();
+        if (Build.VERSION.SDK_INT >= 23
+                && checkSelfPermission(Manifest.permission.CAMERA)
+                        != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA);
+        }
         Thread t = new Thread(new Runnable() {
             @Override public void run() { ensureCatalog(); }
         }, "scanner-catalog");
@@ -116,6 +130,7 @@ public class ScannerActivity extends Activity {
         top.setPadding(Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 10));
         ImageView close = Ui.icon(this, R.drawable.ic_close, Ui.PAPER, 26);
         LinearLayout closeWrap = wrapIcon(close, 0x33FFFFFF);
+        Ui.label(closeWrap, "سكّر الماسح");
         closeWrap.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { finishWithScanned(); }
         });
@@ -126,6 +141,7 @@ public class ScannerActivity extends Activity {
         top.addView(title, tp);
         torchBtn = Ui.icon(this, R.drawable.ic_flash, Ui.PAPER, 26);
         LinearLayout torchWrap = wrapIcon(torchBtn, 0x33FFFFFF);
+        Ui.label(torchWrap, "الفلاش");
         torchWrap.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { toggleTorch(); }
         });
@@ -152,6 +168,7 @@ public class ScannerActivity extends Activity {
         LinearLayout.LayoutParams mp = Ui.lpW();
         mp.topMargin = Ui.dp(this, 14);
         final EditText code = Ui.input(this, "الكود", true, false);
+        manualCode = code;
         code.setBackground(Ui.bgStroke(0xFF1C1C1C, 0xFF444444, 1, 14, this));
         code.setTextColor(Ui.PAPER);
         code.setHintTextColor(0xFF9A9A9A);
@@ -168,11 +185,29 @@ public class ScannerActivity extends Activity {
         go.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 String c = code.getText().toString().trim();
-                if (!c.isEmpty()) handleCode(c, true);
+                if (c.isEmpty()) return;
+                code.setText("");
+                handleCode(c, true);
             }
         });
         manual.addView(go);
         bottom.addView(manual, mp);
+        settingsBtn = Ui.text(this, "إعدادات الكاميرا", 14, Ui.semi(), Ui.PAPER);
+        settingsBtn.setGravity(Gravity.CENTER);
+        settingsBtn.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 2));
+        settingsBtn.setVisibility(View.GONE);
+        settingsBtn.setClickable(true);
+        settingsBtn.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                try {
+                    Intent i = new Intent(
+                            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                    i.setData(android.net.Uri.parse("package:" + getPackageName()));
+                    startActivity(i);
+                } catch (Exception e) { Ui.toast(ScannerActivity.this, "ما تفتحتش الإعدادات"); }
+            }
+        });
+        bottom.addView(settingsBtn, Ui.lpW());
 
         if ("pos".equals(mode)) {
             TextView done = Ui.text(this, "تم", 16, Ui.semi(), Ui.PAPER);
@@ -233,12 +268,30 @@ public class ScannerActivity extends Activity {
         super.onDestroy();
     }
 
+    @Override public void onRequestPermissionsResult(int req, String[] perms,
+                                                     int[] results) {
+        super.onRequestPermissionsResult(req, perms, results);
+        if (req != REQ_CAMERA) return;
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+            if (settingsBtn != null) settingsBtn.setVisibility(View.GONE);
+            hint.setText("امسح الباركود");
+            if (preview != null && preview.isAvailable()) openCamera();
+        } else {
+            // Manual entry stays fully usable without the camera.
+            hint.setText("الكاميرا مرفوضة — اكتب الكود");
+            if (settingsBtn != null) settingsBtn.setVisibility(View.VISIBLE);
+            if (manualCode != null) manualCode.requestFocus();
+        }
+    }
+
     private void openCamera() {
         if (Build.VERSION.SDK_INT >= 23
                 && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            hint.setText("إذن الكاميرا لازم");
+            hint.setText("الكاميرا مرفوضة — اكتب الكود");
+            if (settingsBtn != null) settingsBtn.setVisibility(View.VISIBLE);
             return;
         }
+        if (settingsBtn != null) settingsBtn.setVisibility(View.GONE);
         try {
             CameraManager cm = (CameraManager) getSystemService(Context.CAMERA_SERVICE);
             String camId = null;
@@ -310,6 +363,11 @@ public class ScannerActivity extends Activity {
         if (!hasFlash) { Ui.toast(this, "ما كاش فلاش"); return; }
         torchOn = !torchOn;
         torchBtn.setColorFilter(torchOn ? 0xFFFFD54F : Ui.PAPER);
+        if (torchBtn.getParent() instanceof android.view.View) {
+            android.view.View wrap = (android.view.View) torchBtn.getParent();
+            wrap.setSelected(torchOn);
+            wrap.setContentDescription(torchOn ? "الفلاش مشعّل" : "الفلاش طافي");
+        }
         if (camera != null && session != null && preview.getSurfaceTexture() != null) {
             sendRequest(new Surface(preview.getSurfaceTexture()));
         }
@@ -380,7 +438,19 @@ public class ScannerActivity extends Activity {
                         if (best != null) {
                             final String raw = best.getRawValue().trim();
                             runOnUiThread(new Runnable() {
-                                @Override public void run() { handleCode(raw, false); }
+                                @Override public void run() {
+                                    gate.noteSeen(Barcodes.canonical(raw));
+                                    handleCode(raw, false);
+                                }
+                            });
+                        } else {
+                            runOnUiThread(new Runnable() {
+                                @Override public void run() {
+                                    gate.noteAbsent();
+                                    // unknown needs CONSECUTIVE sightings
+                                    pendingUnknownCode = "";
+                                    pendingUnknownFrames = 0;
+                                }
                             });
                         }
                     }
@@ -424,11 +494,16 @@ public class ScannerActivity extends Activity {
 
     @Override public void onBackPressed() { finishWithScanned(); }
 
-    private void handleCode(final String rawCode, boolean manual) {
+    private void handleCode(final String rawCode, final boolean manual) {
         if (finished || dialogOpen) return;
         final String code = Barcodes.canonical(rawCode);
         if (code.isEmpty()) return;
         if ("single".equals(mode)) {
+            if (manual && Barcodes.isGtinShaped(code)
+                    && !Barcodes.isValidGtin(code)) {
+                hint.setText("الكود غلط — تأكد من الأرقام");
+                return;
+            }
             finished = true;
             Beeper.beep(this);
             Intent data = new Intent();
@@ -437,22 +512,36 @@ public class ScannerActivity extends Activity {
             finish();
             return;
         }
-        long now = System.currentTimeMillis();
-        if (!manual && code.equals(lastAcceptedCode) && now - lastAcceptedAt < 1500) {
+        // Re-arm gate: a held product is added once; it must leave the
+        // frame before the same code can be accepted again. Manual
+        // entry is deliberate and bypasses the gate.
+        if (!manual && !gate.mayAccept(code)) {
             hint.setText("تسجّل — بعّد المنتج");
             return;
         }
         // 1) shop product
         Db.Product p = db.byBarcode(code);
         if (p != null) { acceptProduct(p, code); return; }
-        // catalog must be loaded before anything is declared unknown
+        // Manual typo gate: GTIN-shaped codes must pass the check
+        // digit; short internal codes only when they already exist.
+        if (manual && !Barcodes.manualCodeAcceptable(code, false)) {
+            hint.setText("الكود غلط — تأكد من الأرقام");
+            return;
+        }
+        // catalog must be loaded before anything is declared unknown;
+        // ONE coalesced retry, preserving the manual/camera guards.
         if (!catalogReady && !Catalog.isLoaded()) {
             hint.setText("…");
+            if (catalogWaiting) return;
+            catalogWaiting = true;
             Thread t = new Thread(new Runnable() {
                 @Override public void run() {
                     ensureCatalog();
                     runOnUiThread(new Runnable() {
-                        @Override public void run() { handleCode(code, true); }
+                        @Override public void run() {
+                            catalogWaiting = false;
+                            handleCode(code, manual);
+                        }
                     });
                 }
             }, "scanner-catalog-wait");
@@ -471,6 +560,7 @@ public class ScannerActivity extends Activity {
                 entry != null && fromCache);
         if (verdict == ScanLogic.CATALOG || verdict == ScanLogic.CACHE) {
             pendingUnknownCode = ""; pendingUnknownFrames = 0;
+            gate.block(code);
             showRegisterDialog(code, entry);
             return;
         }
@@ -483,20 +573,29 @@ public class ScannerActivity extends Activity {
             return;
         }
         pendingUnknownCode = ""; pendingUnknownFrames = 0;
+        gate.block(code);
         showRegisterDialog(code, null);
     }
 
     private void acceptProduct(Db.Product p, String code) {
+        gate.block(code);
         if (p.weightBased) { showWeightDialog(p, code); return; }
         addScanned(p.id, 1);
-        lastAcceptedCode = code;
-        lastAcceptedAt = System.currentTimeMillis();
         Beeper.beep(this);
         long q = 0;
         for (int i = 0; i < scannedIds.size(); i++)
             if (scannedIds.get(i) == p.id) q += scannedQtys.get(i);
-        lastAdded.setText(p.name + (q > 1 ? " ×" + q : "") + " — " + Money.fmt(p.price));
+        lastAdded.setText(Money.iso(p.name)
+                + (q > 1 ? " ×" + Money.iso(String.valueOf(q)) : "")
+                + " — " + Money.fmt(p.price * q));
         hint.setText("امسح اللي بعدو");
+    }
+
+    private long scannedGrams(long productId) {
+        long g = 0;
+        for (int i = 0; i < scannedIds.size(); i++)
+            if (scannedIds.get(i) == productId) g += scannedQtys.get(i);
+        return g;
     }
 
     private void addScanned(long productId, long qty) {
@@ -506,11 +605,14 @@ public class ScannerActivity extends Activity {
 
     private void showWeightDialog(final Db.Product p, final String code) {
         dialogOpen = true;
-        LinearLayout body = Ui.sheetBody(this, p.name, Money.fmt(p.price) + "/كغ");
+        gate.block(code); // cancel must not reopen while product is held
+        final long already = scannedGrams(p.id);
+        LinearLayout body = Ui.sheetBody(this, p.name, Money.fmtPerKg(p.price)
+                + (already > 0 ? " · تسجّل " + Money.weightLabel(already) : ""));
         final EditText grams = Ui.input(this, "الوزن (غ)", true, false);
         body.addView(Ui.field(this, "الوزن (غ)", grams));
         LinearLayout chips = Ui.row(this);
-        for (final long g : new long[]{250, 500, 750, 1000}) {
+        for (final long g : new long[]{100, 250, 500, 750, 1000}) {
             TextView chip = Ui.chip(this, Money.weightLabel(g), false);
             chip.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) {
@@ -521,6 +623,28 @@ public class ScannerActivity extends Activity {
             chips.addView(chip);
         }
         body.addView(chips, Ui.lpW());
+        final TextView preview = Ui.text(this, "", 17, Ui.bold(), Ui.INK);
+        LinearLayout.LayoutParams pvp = Ui.lpW();
+        pvp.topMargin = Ui.dp(this, 16);
+        preview.setGravity(Gravity.CENTER);
+        body.addView(preview, pvp);
+        grams.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {
+                long g = Ui.parseLong(grams);
+                if (g <= 0) { preview.setText(""); return; }
+                long total = Money.lineTotal(p.price, g, true);
+                String t = Money.weightLabel(g) + " = " + Money.fmt(total);
+                if (already > 0) {
+                    t += " · المجموع " + Money.weightLabel(already + g)
+                            + " = " + Money.fmt(
+                                    Money.lineTotal(p.price, already + g, true));
+                }
+                preview.setText(t);
+                preview.setTextColor(total <= 0 ? Ui.DANGER : Ui.INK);
+            }
+            @Override public void afterTextChanged(android.text.Editable s) {}
+        });
         LinearLayout actions = Ui.row(this);
         LinearLayout.LayoutParams ap = Ui.lpW(); ap.topMargin = Ui.dp(this, 18);
         TextView cancel = Ui.softButton(this, "إلغاء");
@@ -532,7 +656,7 @@ public class ScannerActivity extends Activity {
         c2.weight = 1;
         actions.addView(ok, c2);
         body.addView(actions, ap);
-        final android.app.AlertDialog d = Ui.sheet(this, Ui.scroll(this, body));
+        final android.app.AlertDialog d = Ui.sheetWithKeyboard(this, Ui.scroll(this, body), grams);
         d.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
             @Override public void onDismiss(android.content.DialogInterface di) { dialogOpen = false; }
         });
@@ -543,11 +667,21 @@ public class ScannerActivity extends Activity {
             @Override public void onClick(View v) {
                 long g = Ui.parseLong(grams);
                 if (g <= 0) { Ui.toast(ScannerActivity.this, "اكتب الوزن"); return; }
+                if (g > 200000) {
+                    Ui.toast(ScannerActivity.this, "الوزن كبير بزاف — تأكد");
+                    return;
+                }
+                if (Money.lineTotal(p.price, g, true) <= 0) {
+                    Ui.toast(ScannerActivity.this, "الوزن بالغرام — ذا يسوى 0 دج");
+                    return;
+                }
                 addScanned(p.id, g);
-                lastAcceptedCode = code;
-                lastAcceptedAt = System.currentTimeMillis();
+                gate.block(code);
                 Beeper.beep(ScannerActivity.this);
-                lastAdded.setText(p.name + " " + Money.weightLabel(g));
+                long totalG = scannedGrams(p.id);
+                lastAdded.setText(Money.iso(p.name) + " " + Money.weightLabel(totalG)
+                        + " — " + Money.fmt(Money.lineTotal(p.price, totalG, true)));
+                hint.setText("امسح اللي بعدو");
                 d.dismiss();
             }
         });
@@ -583,7 +717,7 @@ public class ScannerActivity extends Activity {
         LinearLayout.LayoutParams f1p = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT);
         f1p.weight = 1; f1p.setMarginEnd(Ui.dp(this, 10));
         rowL.addView(f1, f1p);
-        final EditText cost = Ui.input(this, "0", true, false);
+        final EditText cost = Ui.input(this, "غير معروف", true, false);
         LinearLayout f2 = Ui.field(this, "سعر الشراء", cost);
         LinearLayout.LayoutParams f2p = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT);
         f2p.weight = 1;
@@ -621,8 +755,7 @@ public class ScannerActivity extends Activity {
         if (found != null) price.requestFocus(); else name.requestFocus();
         cancel.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                lastAcceptedCode = code;
-                lastAcceptedAt = System.currentTimeMillis();
+                gate.block(code); // stays blocked until it leaves frame
                 d.dismiss();
             }
         });
@@ -634,9 +767,15 @@ public class ScannerActivity extends Activity {
                     Ui.toast(ScannerActivity.this, "الاسم والسعر لازمين");
                     return;
                 }
+                if (!Money.validPrice(pr)
+                        || !Money.validCost(Ui.parseLong(cost))) {
+                    Ui.toast(ScannerActivity.this, "السعر كبير بزاف — تأكد");
+                    return;
+                }
                 Db.Product p = new Db.Product();
                 p.name = n; p.barcode = code; p.price = pr;
-                p.cost = Ui.parseLong(cost); p.stock = 24;
+                // Honest: stock untracked, cost unknown when left empty.
+                p.cost = Ui.parseLong(cost); p.stock = 0; p.stockTracked = false;
                 p.category = category[0]; p.photo = photo[0];
                 long id = db.saveProduct(p);
                 if (id <= 0) {
@@ -694,8 +833,12 @@ public class ScannerActivity extends Activity {
                                 return;
                             }
                             Db.Product back = db.byBarcode(code);
+                            if (back == null) {
+                                Ui.toast(ScannerActivity.this, "ما تربطش الباركود");
+                                return;
+                            }
                             d.dismiss();
-                            if (back != null) acceptProduct(back, code);
+                            acceptProduct(back, code);
                         }
                     });
                     LinearLayout.LayoutParams rp = Ui.lpW();

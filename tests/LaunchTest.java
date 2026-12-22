@@ -73,7 +73,7 @@ public class LaunchTest {
         assertEquals(700, a.db.customers().get(0).balance);
         Cursor v = a.db.getReadableDatabase().rawQuery("PRAGMA user_version", null);
         assertTrue(v.moveToFirst());
-        assertEquals(3, v.getInt(0));
+        assertEquals(Db.VERSION, v.getInt(0));
         v.close();
         c.pause().stop().destroy();
     }
@@ -86,7 +86,7 @@ public class LaunchTest {
         // product registered before catalog images: photo empty
         Db.Product p = new Db.Product();
         p.name = "Fendjel"; p.barcode = "6135382000240";
-        p.price = 40; p.cost = 0; p.stock = 10; p.category = "مشروبات";
+        p.price = 40; p.cost = 0; p.stock = 10; p.stockTracked = true; p.category = "مشروبات";
         long pid = a.db.saveProduct(p);
         assertTrue(pid > 0);
         // catalog knows its image -> backfill heals it

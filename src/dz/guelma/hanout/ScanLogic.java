@@ -32,6 +32,46 @@ public final class ScanLogic {
         return consecutive >= 2 && code != null && code.equals(prevCode);
     }
 
+    /** Re-arm gate: after a code is accepted (or its dialog cancelled)
+     *  it stays blocked while it remains in frame. It re-arms only
+     *  after ABSENT_FRAMES consecutive frames where it is not seen
+     *  (empty frame or a different code) — never on a timer, so a
+     *  product held in front of the camera is added exactly once.
+     *  A sighting of the blocked code resets the absence count, so
+     *  one flickered frame cannot re-arm it. */
+    public static class Gate {
+        public static final int ABSENT_FRAMES = 3;
+        private String blocked = "";
+        private int absent = 0;
+
+        public boolean mayAccept(String code) {
+            if (code == null || code.isEmpty()) return false;
+            if (!code.equals(blocked)) return true;
+            return absent >= ABSENT_FRAMES;
+        }
+
+        /** Block this code until it leaves the frame. */
+        public void block(String code) {
+            blocked = code == null ? "" : code;
+            absent = 0;
+        }
+
+        /** A frame with no barcode at all. */
+        public void noteAbsent() {
+            if (!blocked.isEmpty()) absent++;
+        }
+
+        /** A frame whose best code is {@code code}. */
+        public void noteSeen(String code) {
+            if (blocked.isEmpty() || code == null) return;
+            if (code.equals(blocked)) absent = 0;
+            else absent++;
+        }
+
+        public String blockedCode() { return blocked; }
+        public int absentFrames() { return absent; }
+    }
+
     /** Duplicate-merge keeper choice (pure): prefer a row with a price,
      *  then with stock, then the oldest id. Returns index into arrays. */
     public static int keeperIndex(long[] ids, long[] prices, long[] stocks) {

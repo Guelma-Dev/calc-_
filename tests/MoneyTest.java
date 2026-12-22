@@ -49,15 +49,23 @@ public class MoneyTest {
         eqb("low grams", Money.isLowStock(1000, true), true);
         eqb("ok grams", Money.isLowStock(1001, true), false);
         // formatting
-        eqs("fmt", Money.fmt(1250), "1,250 دج");
-        eqs("weight 250", Money.weightLabel(250), "250غ");
-        eqs("weight 1000", Money.weightLabel(1000), "1كغ");
-        eqs("weight 1500", Money.weightLabel(1500), "1.5كغ");
-        eqs("weight 1250", Money.weightLabel(1250), "1.25كغ");
+        eqs("fmt", Money.fmt(1250), "\u20681,250 دج\u2069");
+        eqs("weight 250", Money.weightLabel(250), "\u2068250غ\u2069");
+        eqs("weight 1000", Money.weightLabel(1000), "\u20681كغ\u2069");
+        eqs("weight 1500", Money.weightLabel(1500), "\u20681.5كغ\u2069");
+        eqs("weight 1250", Money.weightLabel(1250), "\u20681.25كغ\u2069");
         // whatsapp number normalization
         eqs("wa local", Money.waNumber("0550 12 34 56"), "213550123456");
         eqs("wa intl", Money.waNumber("+213 661 98 76 54"), "213661987654");
         eqs("wa 00", Money.waNumber("00213661987654"), "213661987654");
+        // day-close expected cash: cash sales + debt repayments - refunds - expenses
+        eq("expected cash", Money.expectedCash(10000, 2500, 0, 500), 12000);
+        eq("expected cash refund", Money.expectedCash(10000, 2500, 1000, 500), 11000);
+        eq("expected cash empty", Money.expectedCash(0, 0, 0, 0), 0);
+        // backup reminder
+        eqb("backup never", Money.backupStale(0, 100000000L), true);
+        eqb("backup fresh", Money.backupStale(100000000L, 100000000L + 86400000L), false);
+        eqb("backup 7d", Money.backupStale(100000000L, 100000000L + 7L * 86400000L), true);
         System.out.println("MoneyTest: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }

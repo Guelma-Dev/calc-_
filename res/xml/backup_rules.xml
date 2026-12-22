@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and below (fullBackupContent): the shop ledger DB is
+     included in the owner's own Google backup — disclosed in the
+     privacy policy. Caches (images, receipts, update APK) are not. -->
+<full-backup-content>
+    <include domain="database" path="hanout.db" />
+</full-backup-content>

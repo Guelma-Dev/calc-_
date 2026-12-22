@@ -132,6 +132,34 @@ public final class Barcodes {
         return new ArrayList<String>(out);
     }
 
+    /** GTIN-shaped: 8/12/13/14 digits (EAN-8, UPC-A, EAN-13, GTIN-14). */
+    public static boolean isGtinShaped(String code) {
+        String c = clean(code);
+        return allDigits(c) && (c.length() == 8 || c.length() == 12
+                || c.length() == 13 || c.length() == 14);
+    }
+
+    /** Check-digit validation for a GTIN-shaped code. An 8-digit code is
+     *  valid as EAN-8 (check digit) or as UPC-E (expandable). */
+    public static boolean isValidGtin(String code) {
+        String c = clean(code);
+        if (!isGtinShaped(c)) return false;
+        if (c.length() == 8 && expandUpcE(c) != null) return true;
+        return gtinCheckDigit(c.substring(0, c.length() - 1))
+                == c.charAt(c.length() - 1) - '0';
+    }
+
+    /** Manual entry gate: a GTIN-shaped code must pass its check digit
+     *  (one wrong digit must never register a phantom product), unless
+     *  it already matches a shop product. Short internal codes are
+     *  accepted only when they already exist in the shop. */
+    public static boolean manualCodeAcceptable(String code, boolean shopHit) {
+        String c = clean(code);
+        if (c.isEmpty()) return false;
+        if (shopHit) return true;
+        return isValidGtin(c);
+    }
+
     public static boolean sameCode(String a, String b) {
         String ca = canonical(a), cb = canonical(b);
         return !ca.isEmpty() && ca.equals(cb);

@@ -57,7 +57,7 @@ public class BarcodeScanTest {
         ok("catalog lookup ean13", Catalog.lookup("6130433000200")!=null);
         ok("catalog lookup gtin14", Catalog.lookup("06130433000200")!=null);
         // update parsing
-        UpdateCheck.Info u=UpdateCheck.parse("{\"versionCode\":5,\"versionName\":\"1.4\",\"apkUrl\":\"https://guelma-dev.github.io/comptoir/comptoir.apk\",\"notes\":[\"a\",\"b\"],\"mandatory\":true}",4);
+        UpdateCheck.Info u=UpdateCheck.parse("{\"versionCode\":5,\"versionName\":\"1.4\",\"apkUrl\":\"https://raw.githubusercontent.com/Guelma-Dev/calc-_/main/comptoir.apk\",\"notes\":[\"a\",\"b\"],\"mandatory\":true,\"size\":123,\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}",4);
         ok("update newer", u!=null && u.versionCode==5 && u.mandatory && u.notes.equals("a\nb"));
         ok("update not newer", UpdateCheck.parse("{\"versionCode\":4,\"apkUrl\":\"https://x/y.apk\"}",4)==null);
         ok("update http rejected", UpdateCheck.parse("{\"versionCode\":5,\"apkUrl\":\"http://x/y.apk\"}",4)==null);

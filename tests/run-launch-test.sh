@@ -1,5 +1,5 @@
 #!/bin/bash
-# Robolectric launch gate: fresh install + upgrade over v1.2-shaped DB.
+# Robolectric gate: launch (fresh + upgrade) + Phase A + B + C + D.
 # Uses deps from ~/workspace/android-emulator-check/robo/deps (offline).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -47,7 +47,7 @@ javac -encoding UTF-8 -source 8 -target 8 -Xlint:-options \
   -bootclasspath "$ANDROID_JAR" -cp "$VENDOR_JARS" \
   -d "$W/classes" @"$W/sources.txt"
 javac -encoding UTF-8 -cp "$W/classes:$VENDOR_JARS:$DEPS/*:$ANDROID_JAR:$HOME/workspace/tools/json-20240303.jar:$ANDROID_JAR" \
-  -d "$W/test-classes" tests/LaunchTest.java
+  -d "$W/test-classes" tests/LaunchTest.java tests/PhaseATest.java tests/PhaseBTest.java tests/PhaseCTest.java tests/PhaseDTest.java
 cat > "$W/test-classes/com/android/tools/test_config.properties" <<EOF
 android_merged_manifest=$W/AndroidManifest.xml
 android_resource_apk=$W/app.apk
@@ -57,4 +57,4 @@ EOF
 java -Drobolectric.offline=true \
   -Drobolectric.dependency.dir="$HOME/workspace/tools/m2" \
   -cp "$W/test-classes:$W/classes:$VENDOR_JARS:$DEPS/*:$HOME/workspace/tools/json-20240303.jar:$ANDROID_JAR" \
-  org.junit.runner.JUnitCore dz.guelma.hanout.LaunchTest
+  org.junit.runner.JUnitCore dz.guelma.hanout.LaunchTest dz.guelma.hanout.PhaseATest dz.guelma.hanout.PhaseBTest dz.guelma.hanout.PhaseCTest dz.guelma.hanout.PhaseDTest

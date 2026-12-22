@@ -33,8 +33,11 @@ public class TodayUi {
         long since = Db.startOfToday();
         List<Db.Sale> sales = a.db.salesSince(since);
         long total = 0, cash = 0, debtSales = 0, profit = 0, knownRev = 0;
+        int activeCount = 0;
         boolean profitPartial = false;
         for (Db.Sale s : sales) {
+            if (s.cancelled) continue;
+            activeCount++;
             total += s.total;
             profit += s.profit;
             knownRev += s.knownCostRevenue;
@@ -42,23 +45,26 @@ public class TodayUi {
             if ("cash".equals(s.paymentType)) cash += s.total; else debtSales += s.total;
         }
         long totalDebt = a.db.totalDebt();
+        long debtPayments = a.db.debtPaymentsBetween(since, since + 86400000L);
 
         // hero
-        LinearLayout hero = Ui.col(a);
-        hero.setBackground(Ui.bg(Ui.INK, 20, a));
-        hero.setPadding(Ui.dp(a, 20), Ui.dp(a, 20), Ui.dp(a, 20), Ui.dp(a, 20));
+        LinearLayout hero = Ui.hero(a);
         hero.addView(Ui.text(a, "مبيعات اليوم", 13.5f, Ui.semi(), Ui.ON_DARK_MUTED));
-        hero.addView(Ui.text(a, Money.fmt(total), 38, Ui.bold(), Ui.PAPER));
-        hero.addView(Ui.text(a, sales.isEmpty() ? "—"
+        hero.addView(Ui.heroValue(a, Money.fmt(total)));
+        hero.addView(Ui.text(a, activeCount == 0 && debtPayments == 0 ? "—"
                 : "نقدي " + Money.fmt(cash) + "   ·   على الدين " + Money.fmt(debtSales),
                 13.5f, Ui.reg(), Ui.ON_DARK_MUTED));
+        if (debtPayments > 0) {
+            hero.addView(Ui.text(a, "خلاص ديون " + Money.fmt(debtPayments),
+                    13.5f, Ui.reg(), Ui.ON_DARK_MUTED));
+        }
         page.addView(hero, Ui.lpW());
 
         // stats row
         LinearLayout stats = Ui.row(a);
         LinearLayout.LayoutParams stp = Ui.lpW();
         stp.topMargin = Ui.dp(a, 12);
-        stats.addView(statBox(String.valueOf(sales.size()), "عدد البيعات"), weightLp(true));
+        stats.addView(statBox(String.valueOf(activeCount), "عدد البيعات"), weightLp(true));
         stats.addView(statBox(knownRev > 0 ? Money.fmt(profit) : "—",
                 profitPartial ? "الربح المعروف" : "ربح اليوم"), weightLp(true));
         stats.addView(statBox(Money.fmt(totalDebt), "الدين الكلي"), weightLp(false));
@@ -68,12 +74,8 @@ public class TodayUi {
         TextView closeBtn = Ui.button(a, "إغلاق اليوم", false);
         LinearLayout.LayoutParams cbp = Ui.lpW();
         cbp.topMargin = Ui.dp(a, 16);
-        final long fCash = cash, fDebtSales = debtSales, fTotal = total, fProfit = profit;
-        final int fCount = sales.size();
         closeBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                showDayClose(fTotal, fCash, fDebtSales, fProfit, fCount, totalDebt);
-            }
+            @Override public void onClick(View v) { showDayClose(); }
         });
         page.addView(closeBtn, cbp);
 
@@ -125,7 +127,8 @@ public class TodayUi {
                 LinearLayout qtyBox = Ui.col(a);
                 qtyBox.setGravity(Gravity.END);
                 boolean w = (Boolean) t[3];
-                qtyBox.addView(Ui.text(a, w ? Money.weightLabel((Long) t[1]) : "×" + t[1],
+                qtyBox.addView(Ui.text(a, w ? Money.weightLabel((Long) t[1])
+                        : "×" + Money.iso(String.valueOf(t[1])),
                         15, Ui.bold(), Ui.INK));
                 qtyBox.addView(Ui.text(a, Money.fmt((Long) t[2]), 12.5f, Ui.reg(), Ui.MUTED));
                 rowL.addView(qtyBox);
@@ -134,33 +137,70 @@ public class TodayUi {
             }
         }
 
-        // low stock
-        List<Db.Product> low = a.db.lowStock();
-        page.addView(section("المخزون"));
-        if (low.isEmpty()) {
-            page.addView(Ui.emptyState(a, "المخزون مليح", ""));
+        // needs attention: expired / out / near-expiry / low / stale
+        long nowMs = System.currentTimeMillis();
+        List<Db.Product> attention = a.db.needsAttention(nowMs);
+        page.addView(section("يحتاج انتباه"));
+        if (attention.isEmpty()) {
+            page.addView(Ui.emptyState(a, a.db.trackedProductCount() == 0
+                    ? "المخزون غير متتبَّع" : "المخزون مليح", "",
+                    "المنتجات", new View.OnClickListener() {
+                        @Override public void onClick(View v) { a.showTab(1); }
+                    }));
         } else {
-            for (Db.Product p : low) {
+            for (final Db.Product prod : attention) {
                 LinearLayout rowL = Ui.row(a);
-                rowL.setPadding(Ui.dp(a, 2), Ui.dp(a, 11), Ui.dp(a, 2), Ui.dp(a, 11));
+                rowL.setMinimumHeight(Ui.dp(a, 56));
+                rowL.setPadding(Ui.dp(a, 2), Ui.dp(a, 8), Ui.dp(a, 2), Ui.dp(a, 8));
                 LinearLayout info = Ui.col(a);
                 LinearLayout.LayoutParams ilp = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT);
                 ilp.weight = 1;
-                info.addView(Ui.text(a, p.name, 15, Ui.semi(), Ui.INK));
-                info.addView(Ui.text(a, p.category, 13, Ui.reg(), Ui.MUTED));
+                TextView nm = Ui.text(a, prod.name, 15, Ui.semi(), Ui.INK);
+                nm.setMaxLines(1);
+                nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                info.addView(nm);
+                info.addView(Ui.text(a, attentionReason(prod, nowMs),
+                        13, Ui.semi(), Ui.DANGER));
                 rowL.addView(info, ilp);
-                rowL.addView(Ui.badge(a, p.stock <= 0 ? "خلص"
-                        : "بقى " + (p.weightBased ? Money.weightLabel(p.stock) : p.stock + ""), p.stock <= 0));
+                rowL.addView(Ui.badge(a, "زيد مخزون", false));
+                rowL.setClickable(true);
+                Ui.label(rowL, prod.name + " — " + attentionReason(prod, nowMs)
+                        + " — زيد مخزون");
+                Ui.pressable(rowL);
+                rowL.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        a.productsUi.showRestock(prod, new Runnable() {
+                            @Override public void run() { refresh(); }
+                        });
+                    }
+                });
                 page.addView(rowL, Ui.lpW());
                 page.addView(Ui.hairline(a));
+            }
+            final List<Db.Product> order = a.db.orderList();
+            if (!order.isEmpty()) {
+                TextView orderBtn = Ui.softButton(a, "قائمة الطلب للمورّد");
+                LinearLayout.LayoutParams obp = Ui.lpW();
+                obp.topMargin = Ui.dp(a, 12);
+                orderBtn.setOnClickListener(new View.OnClickListener() {
+                    @Override public void onClick(View v) {
+                        shareOrderList(order);
+                    }
+                });
+                page.addView(orderBtn, obp);
             }
         }
 
         // today's sales
         page.addView(section("بيعات اليوم"));
         if (sales.isEmpty()) {
-            page.addView(Ui.emptyState(a, "ما كاش بيعات", ""));
+            page.addView(Ui.emptyState(a, "ما كاش بيعات", "",
+                    "امسح الباركود", new View.OnClickListener() {
+                        @Override public void onClick(View v) { a.showTab(0); }
+                    }));
         } else {
+            java.util.Map<Long, java.util.List<Db.SaleItem>> itemsBySale =
+                    a.db.saleItemsMap(sales);
             for (final Db.Sale s : sales) {
                 LinearLayout card = Ui.col(a);
                 card.setClickable(true);
@@ -172,6 +212,7 @@ public class TodayUi {
                 // header: time + payment | total
                 LinearLayout head = Ui.row(a);
                 String when = DebtUi.fmtDay(s.ts)
+                        + (s.cancelled ? " · ملغاة" : "")
                         + ("cash".equals(s.paymentType) ? " · نقدي"
                            : " · على دين " + (s.customerName == null ? "" : s.customerName));
                 TextView whenLbl = Ui.text(a, when, 13, Ui.semi(), Ui.MUTED);
@@ -181,7 +222,7 @@ public class TodayUi {
                 head.addView(Ui.text(a, Money.fmt(s.total), 17, Ui.bold(), Ui.INK));
                 card.addView(head, Ui.lpW());
                 // one line per item: thumb, name, qty, line total (no bidi garble)
-                for (Db.SaleItem it : a.db.saleItems(s.id)) {
+                for (Db.SaleItem it : itemsBySale.get(s.id)) {
                     LinearLayout line = Ui.row(a);
                     LinearLayout.LayoutParams lnp = Ui.lpW();
                     lnp.topMargin = Ui.dp(a, 8);
@@ -207,73 +248,41 @@ public class TodayUi {
             }
         }
 
-        // settings / reset
-        page.addView(section("الإعدادات"));
-        TextView reseedBtn = Ui.softButton(a, "رجّع منتجات البداية");
-        reseedBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                a.confirmDialog("ترجّع منتجات البداية؟",
-                        "كلش يتمسح.", "رجّع", new Runnable() {
-                            @Override public void run() {
-                                a.db.reseed();
-                                a.cart.clear(); a.cartProducts.clear();
-                                a.refreshAll();
-                                Ui.toast(a, "تم");
-                            }
-                        });
-            }
-        });
-        page.addView(reseedBtn, Ui.lpW());
-        TextView wipeBtn = Ui.text(a, "امسح كلش", 15, Ui.semi(), Ui.DANGER);
-        wipeBtn.setGravity(Gravity.CENTER);
-        wipeBtn.setBackground(Ui.bgStroke(Ui.PAPER, Ui.LINE_STRONG, 1.5f, 16, a));
-        wipeBtn.setMinHeight(Ui.dp(a, 54));
-        wipeBtn.setPadding(Ui.dp(a, 18), Ui.dp(a, 14), Ui.dp(a, 18), Ui.dp(a, 14));
-        wipeBtn.setClickable(true);
-        Ui.pressable(wipeBtn);
-        LinearLayout.LayoutParams wbp = Ui.lpW();
-        wbp.topMargin = Ui.dp(a, 10);
-        wipeBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) {
-                a.confirmDialog("تمسح كلش؟", null, "امسح", new Runnable() {
-                            @Override public void run() {
-                                a.db.wipeAll();
-                                a.cart.clear(); a.cartProducts.clear();
-                                a.refreshAll();
-                                Ui.toast(a, "تمسح كلش");
-                            }
-                        });
-            }
-        });
-        page.addView(wipeBtn, wbp);
-        LinearLayout privacyRow = Ui.row(a);
-        privacyRow.setBackground(Ui.bg(Ui.WASH, 16, a));
-        privacyRow.setPadding(Ui.dp(a, 18), Ui.dp(a, 16), Ui.dp(a, 18), Ui.dp(a, 16));
-        privacyRow.setClickable(true);
-        Ui.pressable(privacyRow);
-        privacyRow.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { PrivacyUi.show(a); }
-        });
-        TextView pl = Ui.text(a, "سياسة الخصوصية", 15.5f, Ui.semi(), Ui.INK);
-        LinearLayout.LayoutParams plp = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT);
-        plp.weight = 1;
-        privacyRow.addView(pl, plp);
-        privacyRow.addView(Ui.icon(a, R.drawable.ic_chev, Ui.MUTED, 20));
-        LinearLayout.LayoutParams prp = Ui.lpW();
-        prp.topMargin = Ui.dp(a, 10);
-        page.addView(privacyRow, prp);
-        TextView updateBtn = Ui.softButton(a, "فحص التحديث");
-        updateBtn.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { Updater.checkManual(a); }
-        });
-        LinearLayout.LayoutParams ubp = Ui.lpW();
-        ubp.topMargin = Ui.dp(a, 10);
-        page.addView(updateBtn, ubp);
-        TextView ver = Ui.text(a, "Comptoir " + PrivacyUi.versionName(a), 12, Ui.reg(), Ui.MUTED);
-        ver.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams vp = Ui.lpW();
-        vp.topMargin = Ui.dp(a, 18);
-        page.addView(ver, vp);
+    }
+
+    static String attentionReason(Db.Product p, long now) {
+        int ex = Money.expiryState(p.expiryTs, now);
+        if (ex == -1) return "انتهت الصلاحية "
+                + Ui.arabicDate("d MMMM", new java.util.Date(p.expiryTs));
+        if (p.stockTracked && p.stock <= 0) return "خلص";
+        if (ex == 1) return "تنتهي "
+                + Ui.arabicDate("d MMMM", new java.util.Date(p.expiryTs));
+        if (Money.isLowStock(p.stock, p.weightBased, p.stockTracked))
+            return "بقى " + (p.weightBased
+                    ? Money.weightLabel(p.stock) : String.valueOf(p.stock));
+        if (p.lastSaleTs <= 0) return "راكد — ما تباعش";
+        return "راكد — آخر بيعة " + DebtUi.fmtDay(p.lastSaleTs);
+    }
+
+    /** Supplier order list as shareable text (WhatsApp via chooser). */
+    void shareOrderList(List<Db.Product> order) {
+        StringBuilder sb = new StringBuilder("قائمة الطلب");
+        String shop = a.db.shopName();
+        if (!shop.isEmpty()) sb.append(" — ").append(shop);
+        sb.append("\n");
+        for (Db.Product p : order) {
+            sb.append("- ").append(p.name).append(" (بقى ")
+              .append(p.weightBased ? Money.weightLabel(p.stock)
+                      : String.valueOf(p.stock)).append(")\n");
+        }
+        try {
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("text/plain");
+            i.putExtra(Intent.EXTRA_TEXT, sb.toString());
+            a.startActivity(Intent.createChooser(i, "قائمة الطلب"));
+        } catch (Exception e) {
+            Ui.toast(a, "ما قدرناش نشاركو القائمة");
+        }
     }
 
     private LinearLayout.LayoutParams weightLp(boolean marginEnd) {
@@ -284,52 +293,138 @@ public class TodayUi {
     }
 
     private LinearLayout statBox(String value, String label) {
-        LinearLayout box = Ui.col(a);
-        box.setGravity(Gravity.CENTER_HORIZONTAL);
-        box.setBackground(Ui.bgStroke(Ui.PAPER, Ui.LINE, 1, 18, a));
-        box.setPadding(Ui.dp(a, 8), Ui.dp(a, 14), Ui.dp(a, 8), Ui.dp(a, 14));
-        TextView v = Ui.text(a, value, 18, Ui.bold(), Ui.INK);
-        v.setGravity(Gravity.CENTER);
-        v.setMaxLines(1);
-        box.addView(v);
-        box.addView(Ui.text(a, label, 12.5f, Ui.semi(), Ui.MUTED));
-        return box;
+        return Ui.statBox(a, value, label);
     }
 
-    private TextView section(String title) {
-        TextView t = Ui.text(a, title, 16, Ui.bold(), Ui.INK);
-        LinearLayout.LayoutParams p = Ui.lpW();
-        p.topMargin = Ui.dp(a, 24); p.bottomMargin = Ui.dp(a, 10);
-        t.setLayoutParams(p);
-        return t;
-    }
+    private TextView section(String title) { return Ui.section(a, title); }
 
-    private void showDayClose(long total, long cash, long debtSales, long profit,
-                              int count, long totalDebt) {
-        LinearLayout body = Ui.sheetBody(a, "إغلاق اليوم", null);
+    /** Real day close, recomputed on open: expected = cash sales + debt
+     *  repayments received today − cash refunds − expenses/withdrawal.
+     *  Counted cash + difference are saved (re-close updates). */
+    private void showDayClose() {
+        final long since = Db.startOfToday();
+        final long to = since + 86400000L;
+        long total = 0, cash = 0, debtSales = 0, profit = 0, knownRev = 0;
+        int count = 0;
+        boolean partial = false;
+        for (Db.Sale s : a.db.salesSince(since)) {
+            if (s.cancelled) continue;
+            count++;
+            total += s.total;
+            profit += s.profit;
+            knownRev += s.knownCostRevenue;
+            if (s.profitPartial) partial = true;
+            if ("cash".equals(s.paymentType)) cash += s.total;
+            else debtSales += s.total;
+        }
+        final long fCash = cash;
+        final long payments = a.db.debtPaymentsBetween(since, to);
+        final long refunds = a.db.cashRefundsBetween(since, to);
+        Db.DayClose saved = a.db.dayClose(since);
+
+        LinearLayout body = Ui.sheetBody(a, "إغلاق اليوم",
+                saved != null ? "تحفظ " + DebtUi.fmtDay(saved.ts) : null);
         LinearLayout hero = Ui.col(a);
         hero.setGravity(Gravity.CENTER_HORIZONTAL);
         hero.setBackground(Ui.bg(Ui.INK, 20, a));
         hero.setPadding(Ui.dp(a, 18), Ui.dp(a, 18), Ui.dp(a, 18), Ui.dp(a, 18));
         hero.addView(Ui.text(a, "الكاش المتوقع", 13.5f, Ui.semi(), Ui.ON_DARK_MUTED));
-        hero.addView(Ui.text(a, Money.fmt(cash), 34, Ui.bold(), Ui.PAPER));
+        final TextView expectedLbl = Ui.text(a, "", 34, Ui.bold(), Ui.PAPER);
+        hero.addView(expectedLbl);
         body.addView(hero, Ui.lpW());
         body.addView(Ui.spacer(a, 14));
         body.addView(closeRow("المبيعات", Money.fmt(total)));
         body.addView(closeRow("منها نقدي", Money.fmt(cash)));
         body.addView(closeRow("منها على الدين", Money.fmt(debtSales)));
-        body.addView(closeRow("الربح المعروف", Money.fmt(profit)));
+        body.addView(closeRow("خلاص ديون اليوم", Money.fmt(payments)));
+        if (refunds > 0) body.addView(closeRow("إرجاع نقدي",
+                Money.iso("− " + Money.num(refunds) + " دج")));
+        body.addView(closeRow(partial ? "الربح المعروف" : "ربح اليوم",
+                knownRev > 0 ? Money.fmt(profit) : "—"));
         body.addView(closeRow("عدد البيعات", String.valueOf(count)));
-        body.addView(closeRow("الدين الكلي", Money.fmt(totalDebt)));
-        TextView ok = Ui.button(a, "تم", true);
+        body.addView(closeRow("الدين الكلي", Money.fmt(a.db.totalDebt())));
+        body.addView(Ui.spacer(a, 14));
+        final android.widget.EditText expenses = Ui.input(a, "0", true, false);
+        if (saved != null && saved.expenses > 0)
+            expenses.setText(String.valueOf(saved.expenses));
+        body.addView(Ui.field(a, "مصروف / سحب (دج)", expenses));
+        final android.widget.EditText counted = Ui.input(a, "0", true, false);
+        if (saved != null) counted.setText(String.valueOf(saved.counted));
+        body.addView(Ui.field(a, "الكاش المعدود (دج)", counted));
+        final TextView diffLbl = Ui.text(a, "", 16, Ui.bold(), Ui.INK);
+        diffLbl.setGravity(Gravity.CENTER);
+        body.addView(diffLbl, Ui.lpW());
+
+        final Runnable recompute = new Runnable() {
+            @Override public void run() {
+                long exp = Money.expectedCash(fCash, payments, refunds,
+                        Math.max(0, Ui.parseLong(expenses)));
+                expectedLbl.setText(Money.fmt(exp));
+                String txt = counted.getText().toString().trim();
+                if (txt.isEmpty()) {
+                    diffLbl.setText("");
+                } else {
+                    long diff = Ui.parseLong(counted) - exp;
+                    diffLbl.setText(diff == 0 ? "الفرق: 0 دج"
+                            : diff > 0 ? "الفرق: " + Money.iso("+ " + Money.num(diff) + " دج")
+                            : "الفرق: " + Money.iso("− " + Money.num(-diff) + " دج"));
+                    diffLbl.setTextColor(diff == 0 ? Ui.INK : Ui.DANGER);
+                }
+            }
+        };
+        android.text.TextWatcher watcher = new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int st, int c, int a2) {}
+            @Override public void onTextChanged(CharSequence s, int st, int b, int c) {
+                recompute.run();
+            }
+            @Override public void afterTextChanged(android.text.Editable s) {}
+        };
+        expenses.addTextChangedListener(watcher);
+        counted.addTextChangedListener(watcher);
+        recompute.run();
+
+        // terse backup reminder inside the close ritual
+        Db.Counts k = a.db.counts();
+        boolean stale = (k.sales > 0 || k.customers > 0 || k.totalDebt > 0)
+                && Money.backupStale(a.db.lastBackupTs(), System.currentTimeMillis());
+        final AlertDialog[] holder = new AlertDialog[1];
+        if (stale) {
+            TextView backupBtn = Ui.softButton(a, "احفظ نسخة");
+            LinearLayout.LayoutParams bbp = Ui.lpW();
+            bbp.topMargin = Ui.dp(a, 16);
+            backupBtn.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    if (!Backup.shareBackup(a)) Ui.toast(a, "ما تحفظتش النسخة");
+                }
+            });
+            body.addView(backupBtn, bbp);
+        }
+        TextView save = Ui.button(a, "احفظ الإغلاق", true);
         LinearLayout.LayoutParams okp = Ui.lpW();
-        okp.topMargin = Ui.dp(a, 18);
-        body.addView(ok, okp);
-        final AlertDialog d = Ui.sheet(a, Ui.scroll(a, body));
-        ok.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { d.dismiss(); }
+        okp.topMargin = Ui.dp(a, 16);
+        body.addView(save, okp);
+        holder[0] = Ui.sheet(a, Ui.scroll(a, body));
+        save.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                if (counted.getText().toString().trim().isEmpty()) {
+                    Ui.toast(a, "اكتب الكاش المعدود");
+                    return;
+                }
+                Db.DayClose d = a.db.saveDayClose(since, Ui.parseLong(counted),
+                        Math.max(0, Ui.parseLong(expenses)));
+                if (d == null) {
+                    Ui.toast(a, "ما تحفظش الإغلاق — عاود");
+                    return;
+                }
+                holder[0].dismiss();
+                Ui.toast(a, d.diff == 0 ? "تحفظ — الفرق 0 دج"
+                        : "تحفظ — الفرق " + (d.diff > 0 ? "+ " : "− ")
+                                + Money.fmt(Math.abs(d.diff)));
+                refresh();
+            }
         });
     }
+
 
     private LinearLayout closeRow(String label, String value) {
         LinearLayout rowL = Ui.row(a);

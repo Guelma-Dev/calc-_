@@ -44,60 +44,42 @@ public class StatsUi {
         return c;
     }
 
-    /** [from, to) for current period; also fills buckets/labels. */
+    /** [from, to) for current period; also fills buckets/labels.
+     *  Boundaries come from Periods (calendar-aligned). */
     private long[] range(List<Long> buckets, List<String> labels, List<Boolean> showLabel) {
-        Calendar now = Calendar.getInstance();
-        long from, to;
+        long now = System.currentTimeMillis();
+        long[] r = Periods.range(period, now);
+        Calendar d = startOfDay(r[0]);
         if (period == 0) {
-            Calendar d = startOfDay(now.getTimeInMillis());
-            from = d.getTimeInMillis();
-            d.add(Calendar.DAY_OF_MONTH, 1);
-            to = d.getTimeInMillis();
             for (int h = 0; h < 24; h++) {
                 buckets.add(0L);
                 labels.add(String.valueOf(h));
                 showLabel.add(h % 4 == 0);
             }
         } else if (period == 1) {
-            Calendar d = startOfDay(now.getTimeInMillis());
-            d.add(Calendar.DAY_OF_MONTH, -6);
-            from = d.getTimeInMillis();
-            SimpleDateFormat f = new SimpleDateFormat("EEE", new Locale("ar"));
             for (int i = 0; i < 7; i++) {
                 buckets.add(0L);
-                labels.add(f.format(d.getTime()));
+                labels.add(Ui.arabicDate("EEE", d.getTime()));
                 showLabel.add(true);
                 d.add(Calendar.DAY_OF_MONTH, 1);
             }
-            to = d.getTimeInMillis();
         } else if (period == 2) {
-            Calendar d = startOfDay(now.getTimeInMillis());
-            d.set(Calendar.DAY_OF_MONTH, 1);
-            from = d.getTimeInMillis();
             int days = d.getActualMaximum(Calendar.DAY_OF_MONTH);
             for (int i = 1; i <= days; i++) {
                 buckets.add(0L);
                 labels.add(String.valueOf(i));
                 showLabel.add(i == 1 || i % 5 == 0 || i == days);
             }
-            d.add(Calendar.MONTH, 1);
-            to = d.getTimeInMillis();
         } else {
-            Calendar d = startOfDay(now.getTimeInMillis());
-            d.set(Calendar.DAY_OF_YEAR, 1);
-            from = d.getTimeInMillis();
-            SimpleDateFormat f = new SimpleDateFormat("MMM", new Locale("ar"));
             Calendar m = (Calendar) d.clone();
             for (int i = 0; i < 12; i++) {
                 buckets.add(0L);
-                labels.add(f.format(m.getTime()));
+                labels.add(Ui.arabicDate("MMM", m.getTime()));
                 showLabel.add(true);
                 m.add(Calendar.MONTH, 1);
             }
-            d.add(Calendar.YEAR, 1);
-            to = d.getTimeInMillis();
         }
-        return new long[]{from, to};
+        return r;
     }
 
     private int bucketIndex(long ts, long from) {
@@ -105,8 +87,12 @@ public class StatsUi {
         c.setTimeInMillis(ts);
         if (period == 0) return c.get(Calendar.HOUR_OF_DAY);
         if (period == 1) {
-            long diff = startOfDay(ts).getTimeInMillis() - from;
-            return (int) (diff / 86400000L);
+            Calendar f = startOfDay(from);
+            for (int i = 0; i < 7; i++) {
+                if (startOfDay(ts).getTimeInMillis() == f.getTimeInMillis()) return i;
+                f.add(Calendar.DAY_OF_MONTH, 1);
+            }
+            return -1;
         }
         if (period == 2) return c.get(Calendar.DAY_OF_MONTH) - 1;
         return c.get(Calendar.MONTH);
@@ -138,8 +124,11 @@ public class StatsUi {
         List<Db.Sale> sales = a.db.salesBetween(r[0], r[1]);
 
         long total = 0, cash = 0, debt = 0, profit = 0, knownRev = 0;
+        int activeCount = 0;
         boolean partial = false;
         for (Db.Sale s : sales) {
+            if (s.cancelled) continue;
+            activeCount++;
             total += s.total;
             profit += s.profit;
             knownRev += s.knownCostRevenue;
@@ -148,25 +137,30 @@ public class StatsUi {
             int bi = bucketIndex(s.ts, r[0]);
             if (bi >= 0 && bi < buckets.size()) buckets.set(bi, buckets.get(bi) + s.total);
         }
-        // previous period total for comparison
-        long span = r[1] - r[0];
-        long prevTotal = 0;
-        for (Db.Sale s : a.db.salesBetween(r[0] - span, r[0])) prevTotal += s.total;
+        // Like-for-like comparison: previous calendar period truncated
+        // to the same elapsed duration (never partial vs full).
+        long now = System.currentTimeMillis();
+        long[] prev = Periods.previousLikeForLike(period, r[0], r[1], now);
+        long prevTotal = a.db.salesTotalBetween(prev[0], prev[1]);
+        long elapsedTotal = a.db.salesTotalBetween(r[0],
+                Periods.elapsedEnd(r[0], r[1], now));
+        long collections = a.db.debtPaymentsBetween(r[0], r[1]);
 
         // hero
-        LinearLayout hero = Ui.col(a);
-        hero.setBackground(Ui.bg(Ui.INK, 20, a));
-        hero.setPadding(Ui.dp(a, 20), Ui.dp(a, 20), Ui.dp(a, 20), Ui.dp(a, 20));
+        LinearLayout hero = Ui.hero(a);
         LinearLayout.LayoutParams hp = Ui.lpW();
         hp.topMargin = Ui.dp(a, 14);
         hero.addView(Ui.text(a, "مبيعات " + PERIODS[period], 13.5f, Ui.semi(), Ui.ON_DARK_MUTED));
-        hero.addView(Ui.text(a, Money.fmt(total), 38, Ui.bold(), Ui.PAPER));
+        hero.addView(Ui.heroValue(a, Money.fmt(total)));
         String sub;
         if (prevTotal > 0) {
-            long pct = Math.round((total - prevTotal) * 100.0 / prevTotal);
-            sub = (pct >= 0 ? "▲ " : "▼ ") + Math.abs(pct) + "% على الفترة اللي قبلها";
-        } else if (total > 0) {
-            sub = "الفترة اللي قبلها: 0 دج";
+            long diff = elapsedTotal - prevTotal;
+            long pct = Math.round(diff * 100.0 / prevTotal);
+            String arrow = diff > 0 ? "▲ " : diff < 0 ? "▼ " : "";
+            sub = Money.iso(arrow + Math.abs(pct) + "%")
+                    + " على نفس المدة من الفترة اللي قبلها";
+        } else if (elapsedTotal > 0) {
+            sub = "نفس المدة من الفترة اللي قبلها: " + Money.fmt(0);
         } else {
             sub = "—";
         }
@@ -199,8 +193,8 @@ public class StatsUi {
         LinearLayout stats = Ui.row(a);
         LinearLayout.LayoutParams stp = Ui.lpW();
         stp.topMargin = Ui.dp(a, 12);
-        long avg = sales.isEmpty() ? 0 : total / sales.size();
-        stats.addView(statBox(String.valueOf(sales.size()), "عدد البيعات"), weightLp(true));
+        long avg = activeCount == 0 ? 0 : Math.round((double) total / activeCount);
+        stats.addView(statBox(String.valueOf(activeCount), "عدد البيعات"), weightLp(true));
         stats.addView(statBox(Money.fmt(avg), "متوسط البيعة"), weightLp(true));
         stats.addView(statBox(knownRev > 0 ? Money.fmt(profit) : "—",
                 partial ? "الربح المعروف" : "الربح"), weightLp(false));
@@ -213,10 +207,12 @@ public class StatsUi {
             page.addView(note, np);
         }
 
-        // cash vs debt
+        // cash vs debt sales + debt collections (real cash received)
         page.addView(section("نقدي / على الدين"));
-        if (total == 0) {
+        if (total == 0 && collections == 0) {
             page.addView(Ui.emptyState(a, "ما كاش بيعات", ""));
+        } else if (total == 0) {
+            page.addView(Ui.emptyState(a, "خلاص ديون " + Money.fmt(collections), ""));
         } else {
             LinearLayout split = Ui.row(a);
             split.setBackground(Ui.bg(Ui.WASH2, 99, a));
@@ -233,12 +229,21 @@ public class StatsUi {
             LinearLayout legend = Ui.row(a);
             LinearLayout.LayoutParams lgp = Ui.lpW();
             lgp.topMargin = Ui.dp(a, 8);
-            TextView l1 = Ui.text(a, "■ نقدي " + Money.fmt(cash), 13.5f, Ui.semi(), Ui.INK);
+            TextView l1 = Ui.text(a, "■ بيعات نقدية " + Money.fmt(cash), 13.5f, Ui.semi(), Ui.INK);
             LinearLayout.LayoutParams l1p = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT);
             l1p.weight = 1;
             legend.addView(l1, l1p);
-            legend.addView(Ui.text(a, "□ على الدين " + Money.fmt(debt), 13.5f, Ui.semi(), Ui.MUTED));
+            legend.addView(Ui.text(a, "□ بيعات على الدين " + Money.fmt(debt), 13.5f, Ui.semi(), Ui.MUTED));
             page.addView(legend, lgp);
+            LinearLayout coll = Ui.row(a);
+            LinearLayout.LayoutParams clp = Ui.lpW();
+            clp.topMargin = Ui.dp(a, 10);
+            TextView collLbl = Ui.text(a, "خلاص ديون في الفترة", 13.5f, Ui.semi(), Ui.INK2);
+            LinearLayout.LayoutParams cllp = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT);
+            cllp.weight = 1;
+            coll.addView(collLbl, cllp);
+            coll.addView(Ui.text(a, Money.fmt(collections), 13.5f, Ui.bold(), Ui.INK));
+            page.addView(coll, clp);
         }
 
         // top products in period
@@ -260,7 +265,8 @@ public class StatsUi {
                 n.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 info.addView(n);
                 boolean w = (Boolean) t[3];
-                info.addView(Ui.text(a, w ? Money.weightLabel((Long) t[1]) : "×" + t[1],
+                info.addView(Ui.text(a, w ? Money.weightLabel((Long) t[1])
+                        : "×" + Money.iso(String.valueOf(t[1])),
                         13, Ui.reg(), Ui.MUTED));
                 rowL.addView(info, ilp);
                 rowL.addView(Ui.text(a, Money.fmt((Long) t[2]), 15, Ui.bold(), Ui.INK));
@@ -269,34 +275,48 @@ public class StatsUi {
             }
         }
 
-        // daily sales record, grouped by day, newest first
+        // Daily sales record, grouped by day, newest first. The SQL
+        // limit is declared on screen when older sales are cut, and
+        // each day header is the true SQL day total, never the sum of
+        // only the shown rows.
         page.addView(section("سجل البيعات اليومية"));
-        List<Db.Sale> all = a.db.salesBetween(0, Long.MAX_VALUE);
+        final int HISTORY_LIMIT = 300;
+        List<Db.Sale> fetched = a.db.salesBetweenLimit(0, Long.MAX_VALUE,
+                HISTORY_LIMIT + 1);
+        boolean truncated = fetched.size() > HISTORY_LIMIT;
+        List<Db.Sale> all = truncated
+                ? fetched.subList(0, HISTORY_LIMIT) : fetched;
         if (all.isEmpty()) {
             page.addView(Ui.emptyState(a, "ما كاش بيعات", ""));
         } else {
+            if (truncated) {
+                TextView note = Ui.text(a,
+                        "آخر " + Money.iso(String.valueOf(HISTORY_LIMIT)) + " بيعة برك",
+                        12.5f, Ui.semi(), Ui.MUTED);
+                LinearLayout.LayoutParams nlp = Ui.lpW();
+                nlp.bottomMargin = Ui.dp(a, 4);
+                page.addView(note, nlp);
+            }
             Map<Long, List<Db.Sale>> byDay = new LinkedHashMap<Long, List<Db.Sale>>();
-            int shown = 0;
             for (Db.Sale s : all) {
-                if (shown >= 300) break;
                 long day = startOfDay(s.ts).getTimeInMillis();
                 List<Db.Sale> list = byDay.get(day);
                 if (list == null) { list = new ArrayList<Db.Sale>(); byDay.put(day, list); }
                 list.add(s);
-                shown++;
             }
-            SimpleDateFormat dayFmt = new SimpleDateFormat("EEEE d MMMM yyyy", new Locale("ar"));
             SimpleDateFormat timeFmt = new SimpleDateFormat("HH:mm", Locale.US);
             for (Map.Entry<Long, List<Db.Sale>> e : byDay.entrySet()) {
-                long dayTotal = 0;
-                for (Db.Sale s : e.getValue()) dayTotal += s.total;
+                Calendar nextDay = startOfDay(e.getKey());
+                nextDay.add(Calendar.DAY_OF_MONTH, 1);
+                long dayTotal = a.db.salesTotalBetween(e.getKey(),
+                        nextDay.getTimeInMillis());
                 LinearLayout dayHead = Ui.row(a);
                 dayHead.setBackground(Ui.bg(Ui.WASH, 12, a));
                 dayHead.setPadding(Ui.dp(a, 14), Ui.dp(a, 10), Ui.dp(a, 14), Ui.dp(a, 10));
                 LinearLayout.LayoutParams dhp = Ui.lpW();
                 dhp.topMargin = Ui.dp(a, 14); dhp.bottomMargin = Ui.dp(a, 4);
-                TextView dl = Ui.text(a, dayFmt.format(new java.util.Date(e.getKey())),
-                        14, Ui.bold(), Ui.INK);
+                TextView dl = Ui.text(a, Ui.arabicDate("EEEE d MMMM yyyy",
+                        new java.util.Date(e.getKey())), 14, Ui.bold(), Ui.INK);
                 LinearLayout.LayoutParams dlp = Ui.lp(0, ViewGroup.LayoutParams.WRAP_CONTENT);
                 dlp.weight = 1;
                 dayHead.addView(dl, dlp);
@@ -317,9 +337,11 @@ public class StatsUi {
                     items.setMaxLines(1);
                     items.setEllipsize(android.text.TextUtils.TruncateAt.END);
                     info.addView(items);
-                    String when = timeFmt.format(new java.util.Date(s.ts))
+                    String when = Money.iso(timeFmt.format(new java.util.Date(s.ts)))
+                            + (s.cancelled ? " · ملغاة" : "")
                             + ("cash".equals(s.paymentType) ? " · نقدي"
-                               : " · على دين " + (s.customerName == null ? "" : s.customerName));
+                               : " · على دين " + Money.iso(
+                                       s.customerName == null ? "" : s.customerName));
                     info.addView(Ui.text(a, when, 12.5f, Ui.reg(), Ui.MUTED));
                     rowL.addView(info, ilp);
                     rowL.addView(Ui.text(a, Money.fmt(s.total), 15, Ui.bold(), Ui.INK));
@@ -338,25 +360,10 @@ public class StatsUi {
     }
 
     private LinearLayout statBox(String value, String label) {
-        LinearLayout box = Ui.col(a);
-        box.setGravity(Gravity.CENTER_HORIZONTAL);
-        box.setBackground(Ui.bgStroke(Ui.PAPER, Ui.LINE, 1, 18, a));
-        box.setPadding(Ui.dp(a, 8), Ui.dp(a, 14), Ui.dp(a, 8), Ui.dp(a, 14));
-        TextView v = Ui.text(a, value, 17, Ui.bold(), Ui.INK);
-        v.setGravity(Gravity.CENTER);
-        v.setMaxLines(1);
-        box.addView(v);
-        box.addView(Ui.text(a, label, 12.5f, Ui.semi(), Ui.MUTED));
-        return box;
+        return Ui.statBox(a, value, label);
     }
 
-    private TextView section(String title) {
-        TextView t = Ui.text(a, title, 16, Ui.bold(), Ui.INK);
-        LinearLayout.LayoutParams p = Ui.lpW();
-        p.topMargin = Ui.dp(a, 24); p.bottomMargin = Ui.dp(a, 10);
-        t.setLayoutParams(p);
-        return t;
-    }
+    private TextView section(String title) { return Ui.section(a, title); }
 
     /** Native mono bar chart: ink bars, max highlighted with value. */
     static class BarChart extends View {
@@ -375,17 +382,25 @@ public class StatsUi {
             this.labels = labels;
             this.showLabel = showLabel;
             bar.setColor(Ui.INK);
-            barDim.setColor(0xFFD8D8D2);
+            barDim.setColor(0xFF8F8F89); // >=3:1, bars read as bars
             txt.setColor(Ui.MUTED);
-            txt.setTextSize(Ui.dp(c, 10.5f));
+            txt.setTextSize(android.util.TypedValue.applyDimension(
+                    android.util.TypedValue.COMPLEX_UNIT_SP, 11,
+                    c.getResources().getDisplayMetrics()));
             txt.setTypeface(Ui.med());
             txt.setTextAlign(Paint.Align.CENTER);
             val.setColor(Ui.INK);
-            val.setTextSize(Ui.dp(c, 11.5f));
+            val.setTextSize(android.util.TypedValue.applyDimension(
+                    android.util.TypedValue.COMPLEX_UNIT_SP, 11,
+                    c.getResources().getDisplayMetrics()));
             val.setTypeface(Ui.bold());
             val.setTextAlign(Paint.Align.CENTER);
-            axis.setColor(Ui.LINE_STRONG);
-            axis.setStrokeWidth(Math.max(1, Ui.dp(c, 1)));
+            axis.setColor(Ui.INK2);
+            axis.setStrokeWidth(Math.max(1, Ui.dp(c, 1.5f)));
+            long sum = 0, mx = 0;
+            for (Long v : values) { sum += v; if (v > mx) mx = v; }
+            setContentDescription("رسم المبيعات: المجموع " + Money.fmt(sum)
+                    + "، الأعلى " + Money.fmt(mx));
         }
 
         @Override protected void onDraw(Canvas canvas) {
@@ -414,14 +429,25 @@ public class StatsUi {
                 float bottom = topPad + chartH;
                 canvas.drawRoundRect(cx - barW / 2, bottom - bh, cx + barW / 2, bottom,
                         radius, radius, i == maxIdx ? bar : barDim);
-                if (i == maxIdx) {
-                    canvas.drawText(Money.num(max), cx, bottom - bh - Ui.dp(getContext(), 6), val);
+                if (values.get(i) > 0) {
+                    // value on every bar; compact when slots are narrow
+                    String v = slot < Ui.dp(getContext(), 34)
+                            && values.get(i) >= 1000
+                            ? Money.num(Math.round(values.get(i) / 1000.0)) + "k"
+                            : Money.num(values.get(i));
+                    val.setColor(i == maxIdx ? Ui.INK : Ui.INK2);
+                    canvas.drawText(v, cx, bottom - bh - Ui.dp(getContext(), 5), val);
                 }
                 if (showLabel.get(i)) {
                     canvas.drawText(labels.get(i), cx, h - Ui.dp(getContext(), 4), txt);
                 }
             }
             canvas.drawLine(0, topPad + chartH, w, topPad + chartH, axis);
+            // max gridline so bar heights have a reference
+            Paint grid = new Paint(axis);
+            grid.setColor(Ui.LINE_STRONG);
+            grid.setStrokeWidth(Math.max(1, Ui.dp(getContext(), 1)));
+            canvas.drawLine(0, topPad, w, topPad, grid);
         }
     }
 }

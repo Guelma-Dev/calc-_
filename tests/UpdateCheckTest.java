@@ -45,11 +45,16 @@ public class UpdateCheckTest {
         ok("bad sha rejected", UpdateCheck.parse(
                 parts.replace(SHA, "xyz"), 4) == null);
 
+        // Phase C: sha256+size required, host pinned to this repo.
         String legacy = "{\"versionCode\":6,\"versionName\":\"1.4\","
-                + "\"apkUrl\":\"https://example.com/a.apk\",\"mandatory\":true}";
+                + "\"apkUrl\":\"https://raw.githubusercontent.com/Guelma-Dev/calc-_/main/a.apk\","
+                + "\"mandatory\":true,\"size\":999,\"sha256\":\"" + SHA + "\"}";
         UpdateCheck.Info l = UpdateCheck.parse(legacy, 5);
         ok("legacy apkUrl still parses", l != null && l.apkParts.isEmpty()
                 && l.mandatory);
+        ok("foreign apkUrl host rejected", UpdateCheck.parse(
+                legacy.replace("raw.githubusercontent.com/Guelma-Dev/calc-_",
+                        "example.com"), 5) == null);
         ok("http apkUrl rejected", UpdateCheck.parse(
                 legacy.replace("https://", "http://"), 5) == null);
         ok("no url at all rejected", UpdateCheck.parse(
