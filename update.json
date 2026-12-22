@@ -1,14 +1,16 @@
 {
-  "versionCode": 7,
-  "versionName": "1.4.1",
+  "versionCode": 8,
+  "versionName": "1.5",
   "apkParts": [
-    "https://raw.githubusercontent.com/Guelma-Dev/calc-_/main/releases/comptoir-v1.4.1.apk.b64.000",
-    "https://raw.githubusercontent.com/Guelma-Dev/calc-_/main/releases/comptoir-v1.4.1.apk.b64.001",
-    "https://raw.githubusercontent.com/Guelma-Dev/calc-_/main/releases/comptoir-v1.4.1.apk.b64.002",
-    "https://raw.githubusercontent.com/Guelma-Dev/calc-_/main/releases/comptoir-v1.4.1.apk.b64.003"
+    "https://raw.githubusercontent.com/Guelma-Dev/calc-_/main/releases/comptoir-v1.5.apk.b64.000",
+    "https://raw.githubusercontent.com/Guelma-Dev/calc-_/main/releases/comptoir-v1.5.apk.b64.001",
+    "https://raw.githubusercontent.com/Guelma-Dev/calc-_/main/releases/comptoir-v1.5.apk.b64.002",
+    "https://raw.githubusercontent.com/Guelma-Dev/calc-_/main/releases/comptoir-v1.5.apk.b64.003"
   ],
-  "notes": ["تحديث لإصلاح بعض المشاكل"],
+  "notes": [
+    "تحديث لإصلاح بعض المشاكل"
+  ],
   "mandatory": false,
-  "size": 10604303,
-  "sha256": "03421bcce2d3822a44ecb695f087f3e4bc702f1ca28b4c71bd05738f80411a20"
+  "size": 10665962,
+  "sha256": "8bdae9b78d756000ee35926cf1fac607d807ab25298a1607e696c65e0fc3d37b"
 }
